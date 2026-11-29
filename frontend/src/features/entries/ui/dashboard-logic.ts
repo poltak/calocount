@@ -29,6 +29,7 @@ import type {
   TrendWeight,
 } from "../utils/api-types.js";
 import { calculateLoggingStreak } from "../utils/dashboard-calculations.js";
+import { keepsSelectedDate, lastOpenDate } from "../utils/open-dates.js";
 import {
   calculateFourWeekBalance,
   calculateWeightChange,
@@ -248,7 +249,8 @@ export class DashboardLogic extends Logic<
 
   async selectDate({ date }: { date: string }): Promise<void> {
     const { today, selectedDate } = this.state;
-    if (!today || !isDateKey(date) || date > today || date === selectedDate) {
+    const last = today && lastOpenDate({ today, audience: this.deps.audience });
+    if (!last || !isDateKey(date) || date > last || date === selectedDate) {
       return;
     }
     this.setState({
@@ -296,7 +298,6 @@ export class DashboardLogic extends Logic<
     this.setState({ inspectedEntryId: null });
   }
 
-  /** Open a day from the calendar and close the calendar. */
   async selectCalendarDate({ date }: { date: string }): Promise<void> {
     this.closeCalendar();
     await this.selectDate({ date });
@@ -501,11 +502,12 @@ export class DashboardLogic extends Logic<
       return;
     }
     const { today: previousToday, selectedDate } = this.state;
-    // A day in view stays in view, but a new day moves the view that showed the old today.
-    const keepsSelection =
-      selectedDate !== null &&
-      selectedDate !== previousToday &&
-      selectedDate <= summary.date;
+    const keepsSelection = keepsSelectedDate({
+      selectedDate,
+      previousToday,
+      today: summary.date,
+      audience: this.deps.audience,
+    });
     this.setState({
       today: summary.date,
       timeZone: summary.timezone,

@@ -11,7 +11,11 @@ test.describe("the day arrows", () => {
   }) => {
     const today = new TodayPageObject(page);
     await today.goto();
+    await today.goToNextDay();
+    await expect(today.dayHeadingOf(daysAgo(-1))).toBeVisible();
     await expect(today.nextDayButton).toBeDisabled();
+    await today.goToPreviousDay();
+    await expect(today.dayHeadingOf(daysAgo(0))).toBeVisible();
 
     await today.goToPreviousDay(8);
     await expect(today.dayHeadingOf(daysAgo(8))).toBeVisible();

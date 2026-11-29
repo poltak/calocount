@@ -215,6 +215,8 @@
 .content-grid .primary-column > .nutrition-overview {
   grid-column: 1 / -1;
 }
+/* Planned sits directly above Entries, at the width of Entries. */
+.content-grid .primary-column > .planned-panel,
 .content-grid .primary-column > .meals-panel {
   grid-column: 2 / span 2;
 }
@@ -238,6 +240,7 @@
   .content-grid .primary-column > .saved-entries-panel {
     grid-column: auto;
   }
+  .content-grid .primary-column > .planned-panel,
   .content-grid .primary-column > .meals-panel,
   .content-grid
     .primary-column

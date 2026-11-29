@@ -10,6 +10,7 @@ import {
   calorieDayStatus,
   type CalorieDayStatus,
 } from "../utils/dashboard-calculations.js";
+import { lastOpenDate, planningDate } from "../utils/open-dates.js";
 import { useDashboard } from "./dashboard-context.js";
 
 const STATUS_WORDS: Record<CalorieDayStatus, string> = {
@@ -21,9 +22,15 @@ const STATUS_WORDS: Record<CalorieDayStatus, string> = {
 
 /** The heading with the day in view, the streak, the arrows, and the seven recent days. */
 export function DateStrip() {
-  const { dashboard, busy } = useDashboard();
+  const { dashboard, busy, audience } = useDashboard();
   const { logic, state } = dashboard;
   const selected = state.selectedDate ?? "";
+  const last =
+    state.today === null ? "" : lastOpenDate({ today: state.today, audience });
+  const tomorrow =
+    state.today === null
+      ? null
+      : planningDate({ today: state.today, audience });
   const { loggingStreak } = logic;
   return (
     <section className="date-strip" aria-label="Choose a day">
@@ -31,6 +38,9 @@ export function DateStrip() {
         <p className="eyebrow">Your log</p>
         <h1 id="today">{`${weekdayOf(selected)}, ${fullDateLabel(selected)}`}</h1>
         {selected === state.today && <span className="today-chip">Today</span>}
+        {selected === tomorrow && (
+          <span className="today-chip planning-chip">Tomorrow · planning</span>
+        )}
         {loggingStreak >= 2 && (
           <span className="streak-chip">
             <span aria-hidden="true">✦ </span>
@@ -81,12 +91,29 @@ export function DateStrip() {
               </button>
             );
           })}
+          {tomorrow !== null && (
+            <button
+              className={cx(
+                "date-pill planning-pill",
+                selected === tomorrow && "active",
+              )}
+              type="button"
+              disabled={busy}
+              aria-label={`Tomorrow, ${weekdayOf(tomorrow)}, ${fullDateLabel(tomorrow)}, planning day`}
+              aria-pressed={selected === tomorrow}
+              onClick={() => void logic.selectDate({ date: tomorrow })}
+            >
+              <span>{weekdayInitial(tomorrow)}</span>
+              <strong>{dayOfMonth(tomorrow)}</strong>
+              <small className="date-pill-plan">Tomorrow</small>
+            </button>
+          )}
         </div>
         <button
           className="date-arrow"
           type="button"
           aria-label="Next day"
-          disabled={busy || selected >= (state.today ?? "")}
+          disabled={busy || selected >= last}
           onClick={() => void logic.goToNextDay()}
         >
           ›

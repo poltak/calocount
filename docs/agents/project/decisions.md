@@ -60,7 +60,10 @@ The project's own choices, with their reasons. Read this file when you read
   and their old tests have no new place.
 - **Calocount's own stylesheet.** The new React frontend keeps the earlier app's
   look, with its palette and dark mode. It does
-  not use the template's shared UI components.
+  not use the template's shared UI components. A new panel in
+  `.content-grid .primary-column` needs a `grid-column` rule next to the
+  placement rules in `calocount-9.css`, or `grid-auto-flow: row dense` puts it
+  in the first free cell.
 - **API black-box tests for the routes that no page calls.** The MCP endpoint,
   OAuth, the public summary JSON, `/llms.txt` and the export routes have no
   page, so the black-box tests cannot reach them, and an integration test
