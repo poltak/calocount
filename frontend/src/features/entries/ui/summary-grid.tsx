@@ -15,12 +15,15 @@ import { useDashboard } from "./dashboard-context.js";
 function MetricRing({
   percent,
   plannedPercent = percent,
+  centerPercent = percent,
   label,
   className,
 }: {
   percent: number;
   /** The percent with the planned entries added. Higher than `percent` when plans exist. */
   plannedPercent?: number;
+  /** The number in the centre. The arcs show `percent` and `plannedPercent` either way. */
+  centerPercent?: number;
   label: string;
   className: string;
 }) {
@@ -55,16 +58,43 @@ function MetricRing({
           />
         )}
       </svg>
-      <strong>{`${percent}%`}</strong>
+      <strong>{`${centerPercent}%`}</strong>
     </div>
   );
 }
 
-function CardLabel({ dot, label }: { dot: string; label: string }) {
+function CardLabel({
+  dot,
+  label,
+  toggle,
+}: {
+  dot: string;
+  label: string;
+  /** Makes the tag a button. Its `::after` covers the card, so a tap anywhere on the card toggles. */
+  toggle?:
+    | {
+        tag: string;
+        name: string;
+        pressed: boolean;
+        onToggle: () => void;
+      }
+    | undefined;
+}) {
   return (
     <div className="card-label-row">
       <span className={`metric-dot ${dot}`} aria-hidden="true" />
       <span className="card-label">{label}</span>
+      {toggle !== undefined && (
+        <button
+          type="button"
+          className="projection-tag"
+          aria-pressed={toggle.pressed}
+          onClick={toggle.onToggle}
+        >
+          {toggle.tag}
+          <span className="sr-only">{` ${toggle.name}: include planned meals in the totals`}</span>
+        </button>
+      )}
     </div>
   );
 }
@@ -131,16 +161,14 @@ export function SummaryGrid() {
   const totals = dayTotals(state.entries);
   const calorieGoal = state.targets.calories;
   const proteinGoal = state.proteinGoal?.targetG ?? null;
-  const remainingCalories = calorieGoal - totals.calories;
   const caloriePercent = calculateTargetPercent(totals.calories, calorieGoal);
   const weightDate = state.proteinGoal?.weightDate ?? null;
-  const remainingProtein =
-    proteinGoal === null ? 0 : proteinGoal - totals.protein;
   const projection = planned.logic.projectedTotals({
     eatenCalories: totals.calories,
     eatenProteinG: totals.protein,
   });
   const hasPlans = audience === "owner" && planned.state.plans.length > 0;
+  const showProjected = hasPlans && planned.state.showProjected;
   const projectedCaloriePercent = hasPlans
     ? calculateTargetPercent(projection.projectedCalories, calorieGoal)
     : caloriePercent;
@@ -152,31 +180,96 @@ export function SummaryGrid() {
     hasPlans && proteinGoal !== null
       ? calculateTargetPercent(projection.projectedProteinG, proteinGoal)
       : proteinPercent;
+  const shownCalories = showProjected
+    ? projection.projectedCalories
+    : totals.calories;
+  const shownRemainingCalories = calorieGoal - shownCalories;
+  const shownProtein = showProjected
+    ? projection.projectedProteinG
+    : totals.protein;
+  const shownRemainingProtein =
+    proteinGoal === null ? 0 : proteinGoal - shownProtein;
+  const withPlans = showProjected ? " with plans" : "";
+  const toggleProjected = () => planned.logic.toggleProjected();
+  const calorieToggle = hasPlans
+    ? {
+        tag: `+${formatKcal(Math.round(projection.plannedCalories))} planned`,
+        name: "Calories",
+        pressed: showProjected,
+        onToggle: toggleProjected,
+      }
+    : undefined;
+  const proteinToggle = hasPlans
+    ? {
+        tag: `+${formatNumber(Math.round(projection.plannedProteinG))}g planned`,
+        name: "Protein",
+        pressed: showProjected,
+        onToggle: toggleProjected,
+      }
+    : undefined;
+
+  const calorieCard = (
+    <>
+      <div className="summary-copy">
+        <CardLabel dot="calorie-dot" label="Calories" toggle={calorieToggle} />
+        <p className="metric-value">
+          {`${formatKcal(Math.round(shownCalories))} `}
+          <span>{`/ ${formatKcal(Math.round(calorieGoal))}`}</span>
+        </p>
+        <p
+          className={cx(
+            "metric-subtitle",
+            shownRemainingCalories < 0 && "over",
+          )}
+        >
+          {shownRemainingCalories >= 0
+            ? `${formatKcal(Math.round(shownRemainingCalories))} kcal left${withPlans}${!showProjected && state.selectedDate === state.today ? " today" : ""}`
+            : `${formatKcal(Math.round(Math.abs(shownRemainingCalories)))} kcal over${showProjected ? " with plans" : " target"}`}
+        </p>
+      </div>
+      <MetricRing
+        className={cx("calorie-ring", shownRemainingCalories < 0 && "is-over")}
+        percent={caloriePercent}
+        plannedPercent={projectedCaloriePercent}
+        centerPercent={showProjected ? projectedCaloriePercent : caloriePercent}
+        label={`${showProjected ? projectedCaloriePercent : caloriePercent} percent of calorie target${showProjected ? " with planned entries" : hasPlans ? `, ${projectedCaloriePercent} percent with planned entries` : ""}`}
+      />
+    </>
+  );
+  const proteinCard = proteinGoal !== null && (
+    <>
+      <div className="summary-copy">
+        <CardLabel dot="protein-dot" label="Protein" toggle={proteinToggle} />
+        <p className="metric-value">
+          {`${formatNumber(Math.round(shownProtein))}g `}
+          <span>{`/ ${formatNumber(Math.round(proteinGoal))}g`}</span>
+        </p>
+        <p className="metric-subtitle">
+          {shownRemainingProtein >= 0
+            ? `${formatNumber(Math.round(shownRemainingProtein))}g left${showProjected ? " with plans" : " to reach your target"}`
+            : `${formatNumber(Math.round(Math.abs(shownRemainingProtein)))}g above target${withPlans}`}
+        </p>
+        {weightDate !== null && weightDate !== state.selectedDate && (
+          <span className="protein-goal-hint">
+            {`Using weight from ${fullDateLabel(weightDate)}`}
+          </span>
+        )}
+      </div>
+      <MetricRing
+        className="protein-ring"
+        percent={proteinPercent}
+        plannedPercent={projectedProteinPercent}
+        centerPercent={showProjected ? projectedProteinPercent : proteinPercent}
+        label={`${showProjected ? projectedProteinPercent : proteinPercent} percent of protein target${showProjected ? " with planned entries" : hasPlans ? `, ${projectedProteinPercent} percent with planned entries` : ""}`}
+      />
+    </>
+  );
   return (
     <section
       className="summary-grid"
       aria-label="Daily calorie, protein and weight summary"
     >
-      <article className="summary-card calories-card">
-        <div className="summary-copy">
-          <CardLabel dot="calorie-dot" label="Calories" />
-          <p className="metric-value">
-            {`${formatKcal(Math.round(totals.calories))} `}
-            <span>{`/ ${formatKcal(Math.round(calorieGoal))}`}</span>
-          </p>
-          <p className={cx("metric-subtitle", remainingCalories < 0 && "over")}>
-            {remainingCalories >= 0
-              ? `${formatKcal(Math.round(remainingCalories))} kcal left${state.selectedDate === state.today ? " today" : ""}`
-              : `${formatKcal(Math.round(Math.abs(remainingCalories)))} kcal over target`}
-          </p>
-        </div>
-        <MetricRing
-          className={cx("calorie-ring", remainingCalories < 0 && "is-over")}
-          percent={caloriePercent}
-          plannedPercent={projectedCaloriePercent}
-          label={`${caloriePercent} percent of calorie target${hasPlans ? `, ${projectedCaloriePercent} percent with planned entries` : ""}`}
-        />
-      </article>
+      <article className="summary-card calories-card">{calorieCard}</article>
 
       <article className="summary-card protein-card">
         {proteinGoal === null ? (
@@ -206,41 +299,11 @@ export function SummaryGrid() {
             )}
           </div>
         ) : (
-          <>
-            <div className="summary-copy">
-              <CardLabel dot="protein-dot" label="Protein" />
-              <p className="metric-value">
-                {`${formatNumber(Math.round(totals.protein))}g `}
-                <span>{`/ ${formatNumber(Math.round(proteinGoal))}g`}</span>
-              </p>
-              <p className="metric-subtitle">
-                {remainingProtein >= 0
-                  ? `${formatNumber(Math.round(remainingProtein))}g left to reach your target`
-                  : `${formatNumber(Math.round(Math.abs(remainingProtein)))}g above target`}
-              </p>
-              {weightDate !== null && weightDate !== state.selectedDate && (
-                <span className="protein-goal-hint">
-                  {`Using weight from ${fullDateLabel(weightDate)}`}
-                </span>
-              )}
-            </div>
-            <MetricRing
-              className="protein-ring"
-              percent={proteinPercent}
-              plannedPercent={projectedProteinPercent}
-              label={`${proteinPercent} percent of protein target${hasPlans ? `, ${projectedProteinPercent} percent with planned entries` : ""}`}
-            />
-          </>
+          proteinCard
         )}
       </article>
 
       <WeightCard />
-
-      {hasPlans && (
-        <p className="planned-projection">
-          {`Planned +${formatKcal(Math.round(projection.plannedCalories))} kcal · +${formatNumber(Math.round(projection.plannedProteinG))} g protein · Projected ${formatKcal(Math.round(projection.projectedCalories))} of ${formatKcal(Math.round(calorieGoal))} kcal, ${formatNumber(Math.round(projection.projectedProteinG))}${proteinGoal === null ? "" : ` of ${formatNumber(Math.round(proteinGoal))}`} g protein`}
-        </p>
-      )}
     </section>
   );
 }

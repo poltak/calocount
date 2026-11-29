@@ -114,6 +114,17 @@ test("dashboard with plans", async ({ page }) => {
     },
     {
       ...OWNER,
+      state: "plans-with-plans-totals",
+      steps: [
+        {
+          role: "button",
+          name: "+830 planned Calories: include planned meals in the totals",
+          action: "click",
+        },
+      ],
+    },
+    {
+      ...OWNER,
       state: "consume-open",
       steps: [
         { role: "button", name: "Consume Greek yogurt", action: "click" },

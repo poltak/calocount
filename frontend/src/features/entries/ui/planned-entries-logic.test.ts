@@ -112,6 +112,21 @@ describe("PlannedEntriesLogic", () => {
     });
   });
 
+  it("toggles the totals with plans and keeps the choice when the day changes", async () => {
+    const app = await setupTest();
+    const date = todayKey(app);
+    await app.logic.load({ date });
+    expect(app.logic.state.showProjected).toBe(false);
+
+    app.logic.toggleProjected();
+    expect(app.logic.state.showProjected).toBe(true);
+    await app.logic.load({ date: shiftDateKey(date, 1) });
+    expect(app.logic.state.showProjected).toBe(true);
+
+    app.logic.toggleProjected();
+    expect(app.logic.state.showProjected).toBe(false);
+  });
+
   it("plans from an eaten entry and a new entry", async () => {
     const app = await setupTest();
     const date = todayKey(app);

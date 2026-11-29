@@ -52,6 +52,8 @@ interface PlannedEntriesState {
     | { kind: "delete" | "move"; planId: string }
     | { kind: "plan"; sourceId: string }
     | null;
+  /** Makes the calorie and protein cards show the totals with the plans. It stays when the day changes and is not saved. */
+  showProjected: boolean;
   /** Says where a plan went when it is not on the day in view. */
   notice: string | null;
 }
@@ -80,6 +82,7 @@ export class PlannedEntriesLogic extends Logic<
         consumeTime: "",
         selectedSavedIds: [],
         runningAction: null,
+        showProjected: false,
         notice: null,
       },
     });
@@ -110,6 +113,10 @@ export class PlannedEntriesLogic extends Logic<
     return date === today || date === shiftDateKey(today, 1)
       ? null
       : "Plans are for today and tomorrow only.";
+  }
+
+  toggleProjected(): void {
+    this.setState({ showProjected: !this.state.showProjected });
   }
 
   toggleSaved({ id }: { id: string }): void {

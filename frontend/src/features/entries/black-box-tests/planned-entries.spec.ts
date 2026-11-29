@@ -16,7 +16,8 @@ test.describe("the owner plans meals", () => {
     await today.saveEntryForLater("Oat bowl");
     await today.saveEntryForLater("Rice plate");
     await expect(planned.emptyNotice).toBeVisible();
-    await expect(planned.projectedLine).toBeHidden();
+    await expect(planned.tags).toHaveCount(0);
+    await expect(planned.caloriesToggle).toBeHidden();
 
     await planned.savedEntryCheckbox("Oat bowl").check();
     await expect(planned.planSelectedButton(1)).toBeVisible();
@@ -30,9 +31,7 @@ test.describe("the owner plans meals", () => {
     await expect(planned.plan("Rice plate")).toContainText(
       "100 kcal · 5 g protein",
     );
-    await expect(planned.projectedLine).toContainText(
-      "Planned +400 kcal · +25 g protein · Projected 800 of 2400 kcal",
-    );
+    await expect(planned.caloriesCard).toContainText("+400 planned");
     await expect(planned.planSelectedButton(2)).toBeHidden();
     await expect(today.calorieTotal(400)).toBeVisible();
     await expect(today.entriesPanel).toContainText("Entries 2");
@@ -51,7 +50,7 @@ test.describe("the owner plans meals", () => {
     await today.addEntry({ name: "Soup", calories: 200, protein: 10 });
     await today.saveEntryForLater("Soup");
     await planned.planSavedEntries(["Soup"]);
-    await expect(planned.projectedLine).toContainText("Projected 400 of 2400");
+    await expect(planned.caloriesCard).toContainText("+200 planned");
 
     await planned.openConsume("Soup");
     const time = await planned.consumeTimeField("Soup").inputValue();
@@ -63,7 +62,8 @@ test.describe("the owner plans meals", () => {
     await expect(today.entry("Soup")).toHaveCount(2);
     await expect(today.entry("Soup").last()).toContainText(time);
     await expect(today.calorieTotal(400)).toBeVisible();
-    await expect(planned.projectedLine).toBeHidden();
+    await expect(planned.tags).toHaveCount(0);
+    await expect(planned.caloriesToggle).toBeHidden();
     await page.reload();
     await expect(today.entry("Soup")).toHaveCount(2);
     await expect(today.calorieTotal(400)).toBeVisible();
@@ -83,8 +83,11 @@ test.describe("the owner plans meals", () => {
     );
     await expect(today.entry("Pasta")).toHaveCount(0);
     await expect(today.calorieTotal(0)).toBeVisible();
-    await expect(planned.projectedLine).toContainText(
-      "Planned +650 kcal · +25 g protein · Projected 650 of 2400 kcal",
+    await expect(planned.caloriesCard).toContainText("+650 planned");
+    await planned.caloriesToggle.click();
+    await expect(planned.caloriesCard).toContainText("650 / 2400");
+    await expect(planned.caloriesCard).toContainText(
+      "1750 kcal left with plans",
     );
 
     await today.addEntry({ name: "Salad", calories: 150 });
@@ -139,8 +142,11 @@ test.describe("the owner plans meals", () => {
       calories: 300,
     });
 
-    await expect(planned.projectedLine).toContainText(
-      "Planned +1000 kcal · +0 g protein · Projected 1000 of 2400 kcal",
+    await expect(planned.caloriesCard).toContainText("+1000 planned");
+    await planned.caloriesToggle.click();
+    await expect(planned.caloriesCard).toContainText("1000 / 2400");
+    await expect(planned.caloriesCard).toContainText(
+      "1400 kcal left with plans",
     );
     await page.reload();
     await planned.openTomorrow();
@@ -152,8 +158,58 @@ test.describe("the owner plans meals", () => {
     await expect(today.calorieTotal(400)).toBeVisible();
     await expect(planned.plan("Tomorrow lunch")).toBeHidden();
     await expect(planned.emptyNotice).toBeVisible();
-    await expect(planned.projectedLine).toBeHidden();
+    await expect(planned.tags).toHaveCount(0);
+    await expect(planned.caloriesToggle).toBeHidden();
     await expect(panels.dayPill(daysAgo(0))).toContainText("400");
     await expect(today.entriesPanel).toContainText("Entries 1");
+  });
+
+  test("should switch both cards to the totals with plans, and back, from either card", async ({
+    page,
+  }) => {
+    const today = new TodayPageObject(page);
+    const planned = new PlannedEntriesPageObject(page);
+    await today.goto();
+    await today.saveWeight(75, { editing: false });
+    await today.addEntry({ name: "Oat bowl", calories: 300, protein: 20 });
+    await today.addEntry({ name: "Rice plate", calories: 100, protein: 5 });
+    await today.saveEntryForLater("Rice plate");
+    await planned.planSavedEntries(["Rice plate"]);
+    await planned.addToPlan({ name: "Fish", calories: 500, protein: 40 });
+
+    await expect(planned.tags).toHaveText([/^\+600 planned/, /^\+45g planned/]);
+    await expect(planned.caloriesToggle).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect(planned.caloriesCard).toContainText("400 / 2400");
+    await expect(planned.caloriesCard).toContainText("2000 kcal left today");
+    await expect(planned.proteinCard).toContainText("25g /");
+    await expect(planned.proteinCard).toContainText("to reach your target");
+
+    await planned.caloriesToggle.click();
+
+    await expect(planned.tags).toHaveText([/^\+600 planned/, /^\+45g planned/]);
+    await expect(planned.caloriesToggle).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(planned.proteinToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(planned.caloriesCard).toContainText("1000 / 2400");
+    await expect(planned.caloriesCard).toContainText(
+      "1400 kcal left with plans",
+    );
+    await expect(planned.proteinCard).toContainText("70g /");
+    await expect(planned.proteinCard).toContainText("g left with plans");
+
+    await planned.proteinToggle.click();
+
+    await expect(planned.tags).toHaveText([/^\+600 planned/, /^\+45g planned/]);
+    await expect(planned.caloriesToggle).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect(planned.caloriesCard).toContainText("400 / 2400");
+    await expect(planned.proteinCard).toContainText("25g /");
   });
 });

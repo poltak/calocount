@@ -4,11 +4,15 @@ import { TodayPageObject, type NewEntry } from "./today-page-object.js";
 /**
  * The plans of the day in view: the Planned section, the plan buttons of the
  * saved entries and the entries, the Add to plan button of the form, the
- * projected line, and Tomorrow on the date strip.
+ * calorie and protein cards that switch to the totals with plans, and Tomorrow on the date strip.
  */
 export class PlannedEntriesPageObject {
   readonly plannedPanel: Locator;
-  readonly projectedLine: Locator;
+  /** The tags of the cards as buttons. They do not exist on a day without plans. */
+  readonly caloriesToggle: Locator;
+  readonly proteinToggle: Locator;
+  readonly caloriesCard: Locator;
+  readonly proteinCard: Locator;
   readonly tomorrowPill: Locator;
   readonly addToPlanButton: Locator;
   readonly saveEntryButton: Locator;
@@ -19,7 +23,18 @@ export class PlannedEntriesPageObject {
     private readonly today = new TodayPageObject(page),
   ) {
     this.plannedPanel = page.getByRole("region", { name: /^Planned \d+$/ });
-    this.projectedLine = page.getByText(/^Planned \+/);
+    this.caloriesToggle = page.getByRole("button", {
+      name: /Calories: include planned meals/,
+    });
+    this.proteinToggle = page.getByRole("button", {
+      name: /Protein: include planned meals/,
+    });
+    this.caloriesCard = today.summary
+      .getByRole("article")
+      .filter({ has: this.caloriesToggle });
+    this.proteinCard = today.summary
+      .getByRole("article")
+      .filter({ has: this.proteinToggle });
     this.tomorrowPill = page.getByRole("button", { name: /^Tomorrow, / });
     this.addToPlanButton = this.today.addEntryForm.getByRole("button", {
       name: "Add to plan",
@@ -30,6 +45,11 @@ export class PlannedEntriesPageObject {
       name: "Save entry",
       exact: true,
     });
+  }
+
+  /** The tags in the label row of the cards, such as "+400 planned". */
+  get tags(): Locator {
+    return this.today.summary.getByRole("button", { name: /^\+\d+g? planned/ });
   }
 
   /** The row of a plan, found by its name. */
