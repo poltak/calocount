@@ -10,7 +10,7 @@ import {
   toolErrorOutput,
 } from "./tool-schema-parts.js";
 
-const mealProperties = {
+export const mealProperties = {
   request_id: {
     type: "string",
     format: "uuid",
