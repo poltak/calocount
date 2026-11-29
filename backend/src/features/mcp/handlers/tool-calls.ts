@@ -14,6 +14,8 @@ import {
   summaryPayload,
   weightsPayload,
 } from "../utils/nutrition-payloads.js";
+import { planPayload, plannedDay } from "../utils/planned-payloads.js";
+import { createPlannedToolCalls } from "./planned-tool-calls.js";
 import {
   parseNutritionHistoryInput,
   parseNutritionSummaryInput,
@@ -32,7 +34,15 @@ import {
 import type { CallTool, ToolCallResult } from "./mcp-protocol.js";
 
 interface ToolCallProps {
-  logic: Pick<BackendLogic, "entries" | "entryReads" | "settings" | "weights">;
+  logic: Pick<
+    BackendLogic,
+    | "entries"
+    | "entryReads"
+    | "plannedEntries"
+    | "savedEntries"
+    | "settings"
+    | "weights"
+  >;
   services: Pick<BackendServices, "logger">;
   config: Pick<AppConfig, "blackBox">;
 }
@@ -95,6 +105,15 @@ function hasNutrientValue(nutrients: unknown): boolean {
       (value) => typeof value === "number" && Number.isFinite(value),
     )
   );
+}
+
+function plannedTool(
+  run: (input: {
+    ownerKey: string;
+    args: JsonObject;
+  }) => Promise<{ text: string; payload: unknown }>,
+): ToolCall {
+  return async (input) => textResult(await run(input));
 }
 
 /** The tools of the MCP endpoint. Each one calls the Logic of the feature that owns the data. */
@@ -218,16 +237,26 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
       timeZone: await timeZoneOf(ownerKey),
     });
     const payload = historyPayload({ input, page });
+    const plans =
+      input.cursor === null
+        ? await logic.plannedEntries.list({
+            ownerKey,
+            startDate: input.startDate,
+            endDate: input.endDate,
+          })
+        : undefined;
     return textResult({
       text: `Returned ${payload.meals.length} completed meals. See the structured data for items and nutrients.`,
-      payload,
+      payload: plans
+        ? { ...payload, planned_meals: plans.map(planPayload) }
+        : payload,
     });
   };
 
   const getNutritionSummary: ToolCall = async ({ ownerKey, args }) => {
     const range = parseNutritionSummaryInput(args);
     const settings = await logic.settings.read({ ownerKey });
-    const [{ timeZone, days }, goalChanges] = await Promise.all([
+    const [{ timeZone, days }, goalChanges, plans] = await Promise.all([
       logic.entryReads.nutritionDays({
         ownerKey,
         startDate: range.startDate,
@@ -236,6 +265,11 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
         timeZone: settings?.timezone,
       }),
       logic.settings.goalChanges({ ownerKey }),
+      logic.plannedEntries.list({
+        ownerKey,
+        startDate: range.startDate,
+        endDate: range.endDate,
+      }),
     ]);
     const proteinToday =
       normaliseProteinGoalMode(settings?.proteinGoalMode) === "gramsPerKg"
@@ -251,7 +285,13 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
       payload: summaryPayload({
         range,
         timeZone,
-        days,
+        days: days.map((day) => ({
+          ...day,
+          ...plannedDay({
+            eaten: day.totals,
+            plans: plans.filter((plan) => plan.date === day.date),
+          }),
+        })),
         settings,
         goalChanges,
         proteinToday,
@@ -275,6 +315,9 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
     });
   };
 
+  const planned = createPlannedToolCalls({ logic });
+  const plannedFailure =
+    "The planned meal request could not be completed. Check Calocount before retrying.";
   const tools = new Map<string, { run: ToolCall; failure: string }>([
     [
       "add_meals",
@@ -307,6 +350,21 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
       },
     ],
     [
+      "list_saved_entries",
+      {
+        run: plannedTool(planned.listSavedEntries),
+        failure: "Calocount could not read the saved entries.",
+      },
+    ],
+    [
+      "plan_meals",
+      { run: plannedTool(planned.planMeals), failure: plannedFailure },
+    ],
+    [
+      "manage_planned_meal",
+      { run: plannedTool(planned.managePlannedMeal), failure: plannedFailure },
+    ],
+    [
       "get_weight_history",
       {
         run: getWeightHistory,
@@ -314,7 +372,12 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
       },
     ],
   ]);
-  const WRITE_TOOLS = new Set(["add_meals", "update_meal"]);
+  const WRITE_TOOLS = new Set([
+    "add_meals",
+    "update_meal",
+    "plan_meals",
+    "manage_planned_meal",
+  ]);
 
   /**
    * The partner profile is a second log with its own data key. The tools do

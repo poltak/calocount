@@ -112,6 +112,25 @@ export class PlannedEntriesLogic extends Logic<
     });
   }
 
+  /** One plan by its ID, or by the request ID of the agent that made it. */
+  async find({
+    ownerKey,
+    ...key
+  }: { ownerKey: string } & (
+    { id: string; requestId?: never } | { requestId: string; id?: never }
+  )) {
+    const { entries } = this.deps.storage;
+    const row =
+      key.id === undefined
+        ? await entries.findPlannedEntryByRequestId({
+            ownerKey,
+            requestId: key.requestId,
+          })
+        : await entries.findPlannedEntry({ ownerKey, id: key.id });
+    const snapshot = row && readSnapshot(row);
+    return row && snapshot ? serialisePlan(row, snapshot) : undefined;
+  }
+
   async create({
     ownerKey,
     timeZone,

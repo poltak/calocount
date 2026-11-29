@@ -8,6 +8,9 @@ const TOOLS = [
   "get_nutrition_history",
   "get_nutrition_summary",
   "get_weight_history",
+  "list_saved_entries",
+  "manage_planned_meal",
+  "plan_meals",
   "update_meal",
 ];
 
