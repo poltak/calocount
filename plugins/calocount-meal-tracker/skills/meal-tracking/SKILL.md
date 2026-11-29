@@ -1,11 +1,11 @@
 ---
 name: meal-tracking
-description: Answer questions about recorded nutrition, estimate meal nutrition, log new meals, and edit saved meals when the user clearly asks.
+description: Answer questions about recorded nutrition, estimate meal nutrition, plan meals for today or tomorrow, log new or planned meals, and edit saved meals when the user clearly asks.
 ---
 
 # Calocount meal tracking
 
-Use this skill to estimate meal nutrition, log new meals, and edit saved meals in Calocount. Use `add_meals` only when the user clearly asks to log a new meal. Use `update_meal` only when the user clearly asks to change a saved meal.
+Use this skill to estimate meal nutrition, plan meals, log new meals, and edit saved meals in Calocount. Use `add_meals` only when the user clearly asks to log a meal that they ate. Use `plan_meals` for a meal that they will eat later. Use `update_meal` only when the user clearly asks to change a saved meal.
 
 ## Choose the profile
 
@@ -47,6 +47,29 @@ Call `update_meal` with one argument object. Use a nonempty `patch` and include 
 The patch can change `name`, `eaten_at`, `kcal`, `protein`, `carbs`, `fat`, or nutrient values. Omitted meal values, photos, and the original `request_id` stay unchanged. Item patches keep the full item list and preserve other items. Meal macro changes can adjust stored item macros so their sum matches the new meal total. For a correction to a specific food item, use an item patch with its existing `id`. Do not combine meal macros and item macros in one patch. A meal-level nutrient patch is supported only for a meal with one item; use item patches for a meal with more than one item. A missing or wrong ID does not create a meal.
 
 If an edit includes `eaten_at`, use a real ISO-8601 datetime with a timezone. Do not change the same nutrient at both meal and item level in one patch. Confirm the saved result from the update response before you report success.
+
+## Plan meals
+
+A planned meal is food the user intends to eat today or tomorrow. Calocount keeps it apart from eaten meals, so it never counts as eaten. Planning is for the user's own log only. The planning tools take no `profile`.
+
+- When the user asks to plan a meal, or says what they will eat later, call `plan_meals`. Never log planned food with `add_meals`.
+- `date` is today or tomorrow in the account's saved timezone. A later date is refused.
+- Each meal in `meals` needs its own new UUID in `request_id`, with the same retry rule as `add_meals`. Give each meal exactly one source:
+  - `saved_entry_id`: a meal the user keeps in Calocount. Call `list_saved_entries` to find it and its exact values. Prefer it when the user names a saved meal, because its values are exact.
+  - `meal_id`: a meal the user ate before, from `get_nutrition_history`, to plan it again.
+  - `name`, `kcal`, `protein`, `carbs`, `fat`, optional `meal_type` and `nutrients`: a new estimate. Estimate it as for `add_meals`, without `eaten_at`.
+- The result has `plans` and `day_totals`. Report `day_totals.eaten`, `planned` and `projected` against `goals`, for calories and protein. Say what is left to reach the protein goal, or how far the plan goes over the calorie goal, when it helps.
+- `get_nutrition_summary` gives each day `planned` and `projected` totals. Its `totals`, `nutrients` and `status` stay eaten only. `get_nutrition_history` lists the plans of the range in `planned_meals` on its first page. Both tools accept an `end_date` of tomorrow to read tomorrow's plans.
+
+When the user says they ate a planned meal, call `manage_planned_meal` with `action: "consume"`, the plan's `plan_id` (or its `request_id`), and the `revision` from `planned_meals`. Do not call `add_meals` for it.
+
+- Without `eaten_at`, Calocount logs the meal at the current time. Pass `eaten_at` when the user ate it earlier. A plan from a past day needs `eaten_at`. A time in the future is refused.
+- If the user ate a different portion or changed the food, estimate the new values and pass them in `meal` (`name`, `kcal`, `protein`, `carbs`, `fat`, `nutrients`). They replace the plan's items in the logged meal.
+- A retry of the same consume returns the same meal and logs nothing new.
+
+Use `action: "update"` with `revision` to change a plan's `date`, `caption`, `meal_type` or values (`meal`). Use `action: "delete"` to remove a plan. Change or delete a plan only when the user asks.
+
+If a tool returns `plan_changed`, the plan changed after you read it. Read `get_nutrition_history` again for the new `revision`, check that the plan is still the one the user means, and retry once.
 
 ## Estimate nutrition
 

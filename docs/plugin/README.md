@@ -1,6 +1,6 @@
 # Calocount private MCP app
 
-The owner's standard Chat uses the existing Calocount MCP connection in ChatGPT developer mode. After deployment and refresh, it exposes five tools: `add_meals`, `update_meal`, `get_nutrition_summary`, `get_nutrition_history`, and `get_weight_history`. The repository also contains a plugin package with a [meal-tracking skill](../../plugins/calocount-meal-tracker/skills/meal-tracking/SKILL.md). The package links the skill to the registered MCP app. See [Install the skill with the app](#install-the-skill-with-the-app).
+The owner's standard Chat uses the existing Calocount MCP connection in ChatGPT developer mode. After deployment and refresh, it exposes eight tools: `add_meals`, `update_meal`, `get_nutrition_summary`, `get_nutrition_history`, `get_weight_history`, `list_saved_entries`, `plan_meals`, and `manage_planned_meal`. The repository also contains a plugin package with a [meal-tracking skill](../../plugins/calocount-meal-tracker/skills/meal-tracking/SKILL.md). The package links the skill to the registered MCP app. See [Install the skill with the app](#install-the-skill-with-the-app).
 
 The tool contract is one argument object with a `meals` array and optional top-level `photos` and `photo_meal_indices` arrays. It accepts 1 to 20 meals in a call. Each meal follows the schema of the `add_meals` tool. Each `photos` entry is a ChatGPT file value. The entry at `photos[i]` belongs to the meal at `meals[photo_meal_indices[i]]`; indices start at zero. Both arrays must have the same length, with no more than one photo per meal and 20 photos per call. The tool returns the meal batch result, `daily_totals`, and whether each meal has an image.
 
@@ -36,7 +36,7 @@ The ID must identify a completed meal in the signed-in account. The tool accepts
 
 OpenAI requires the MCP tool metadata to declare `photos` as a file parameter in `_meta["openai/fileParams"]`. ChatGPT provides the file value with `download_url` and `file_id`, and may include `mime_type` and `file_name`. See the [OpenAI file APIs reference](https://developers.openai.com/plugins/reference#file-apis).
 
-The MCP server sends short workflow instructions during initialization. Its `add_meals` tool description and `request_id` field description ask ChatGPT to generate a UUID v4 with a code tool when available and reuse it only for an exact retry. The `update_meal` tool uses the existing `request_id` from history. These descriptions guide the model; the server validates the UUID but cannot verify how ChatGPT generated it. The instructions and the `nutrients` field descriptions also ask ChatGPT to estimate every supported nutrient, and to use null only when no reasonable estimate exists. When `add_meals` saves a new meal without nutrient values, the result text names the meal and tells ChatGPT to add them with `update_meal`. The server does not reject such a meal. After deploying the server change, refresh the existing Calocount connection in ChatGPT Plugins, confirm that all five tools are listed, and start a new chat ([Connect and test your plugin](https://developers.openai.com/plugins/deploy/connect-chatgpt)).
+The MCP server sends short workflow instructions during initialization. Its `add_meals` tool description and `request_id` field description ask ChatGPT to generate a UUID v4 with a code tool when available and reuse it only for an exact retry. The `update_meal` tool uses the existing `request_id` from history. These descriptions guide the model; the server validates the UUID but cannot verify how ChatGPT generated it. The instructions and the `nutrients` field descriptions also ask ChatGPT to estimate every supported nutrient, and to use null only when no reasonable estimate exists. When `add_meals` saves a new meal without nutrient values, the result text names the meal and tells ChatGPT to add them with `update_meal`. The server does not reject such a meal. After deploying the server change, refresh the existing Calocount connection in ChatGPT Plugins, confirm that all eight tools are listed, and start a new chat ([Connect and test your plugin](https://developers.openai.com/plugins/deploy/connect-chatgpt)).
 
 ## Sign-in for the MCP connection
 
@@ -53,7 +53,7 @@ Calocount is its own OAuth authorization server. See
 3. ChatGPT opens a Calocount page. If Calocount asks, sign in with your
    passkey. On **Connect ChatGPT to Calocount?**, check that the page names
    `chatgpt.com`, then select **Allow**.
-4. Confirm that ChatGPT lists the five tools. Calocount shows ChatGPT under
+4. Confirm that ChatGPT lists the eight tools. Calocount shows ChatGPT under
    **Settings > Sign-in > Connected apps**.
 
 ChatGPT refreshes its token without help. The connection works until you
@@ -75,7 +75,7 @@ curl -i -X POST https://<your-calocount-host>/mcp \
 Use the owner's Personal Plus or Pro account in ChatGPT web. OpenAI's current [developer mode guide](https://developers.openai.com/api/docs/guides/developer-mode) says Plus and Pro can use MCP write tools in web developer mode. ChatGPT can ask for confirmation before a write. Confirm each test write in ChatGPT when it asks.
 
 1. Deploy the Worker and confirm the HTTPS `/mcp` endpoint works. Finish the sign-in setup above first.
-2. In ChatGPT Plugins, refresh the owner's existing Calocount developer-mode MCP connection. Confirm that ChatGPT lists exactly these five tools: `add_meals`, `update_meal`, `get_nutrition_summary`, `get_nutrition_history`, and `get_weight_history`.
+2. In ChatGPT Plugins, refresh the owner's existing Calocount developer-mode MCP connection. Confirm that ChatGPT lists exactly these eight tools: `add_meals`, `update_meal`, `get_nutrition_summary`, `get_nutrition_history`, `get_weight_history`, `list_saved_entries`, `plan_meals`, and `manage_planned_meal`.
 3. Start a new **standard Chat**. Use the `+` control in the composer, open **Developer mode**, and select the Calocount app. OpenAI also documents the app picker under `+` > **More** for supported chats ([Connect and test your plugin](https://developers.openai.com/plugins/build/app-quickstart)). Test the app in standard Chat. Do not switch to Work for this acceptance test.
 4. Test the read tools with an inclusive date range. The dates are days in the owner's saved timezone, which each result returns as `timezone`. Ask `get_nutrition_summary` for the range, then use `get_nutrition_history` with the same dates and `page_size: 1`. If the response has a `next_cursor`, request the next page with the same dates and page size plus that cursor. Ask `get_weight_history` for the same range and confirm that it returns the recorded weights in kilograms, oldest first.
 5. Test an estimate-only request. Confirm that ChatGPT gives an estimate and does not call `add_meals`. A photo without a clear request to log also must not call the tool.
