@@ -6,7 +6,7 @@ import { exportStream } from "../utils/export-format.js";
 interface ExportHandlerProps {
   logic: Pick<
     BackendLogic,
-    "entryReads" | "settings" | "weights" | "plannedEntries"
+    "cheatDays" | "entryReads" | "settings" | "weights" | "plannedEntries"
   >;
 }
 
@@ -35,27 +35,40 @@ export function createExportHandlers({ logic }: ExportHandlerProps) {
       );
     }
     const { ownerKey } = context.get("session");
-    const [everything, settings, weights, goalChanges, plannedEntries] =
-      await Promise.all([
-        logic.entryReads.everything({ ownerKey }),
-        logic.settings.read({ ownerKey }),
-        logic.weights.range({
-          ownerKey,
-          from: "0000-01-01",
-          to: "9999-12-31",
-        }),
-        logic.settings.goalChanges({
-          ownerKey,
-          limit: Number.MAX_SAFE_INTEGER,
-        }),
-        format === "json"
-          ? logic.plannedEntries.list({
-              ownerKey,
-              startDate: "0000-01-01",
-              endDate: "9999-12-31",
-            })
-          : [],
-      ]);
+    const [
+      everything,
+      settings,
+      weights,
+      goalChanges,
+      plannedEntries,
+      cheatDays,
+    ] = await Promise.all([
+      logic.entryReads.everything({ ownerKey }),
+      logic.settings.read({ ownerKey }),
+      logic.weights.range({
+        ownerKey,
+        from: "0000-01-01",
+        to: "9999-12-31",
+      }),
+      logic.settings.goalChanges({
+        ownerKey,
+        limit: Number.MAX_SAFE_INTEGER,
+      }),
+      format === "json"
+        ? logic.plannedEntries.list({
+            ownerKey,
+            startDate: "0000-01-01",
+            endDate: "9999-12-31",
+          })
+        : [],
+      format === "json"
+        ? logic.cheatDays.range({
+            ownerKey,
+            from: "0000-01-01",
+            to: "9999-12-31",
+          })
+        : [],
+    ]);
     return new Response(
       exportStream({
         format,
@@ -63,6 +76,10 @@ export function createExportHandlers({ logic }: ExportHandlerProps) {
         data: {
           entries: everything.entries,
           plannedEntries,
+          cheatDays: cheatDays.map(({ date, dailyCalorieTarget }) => ({
+            date,
+            dailyCalorieTarget,
+          })),
           aiRuns: everything.aiRuns.map(withoutOwnerKey),
           settings: settings ? withoutOwnerKey(settings) : null,
           // Newest first, as the old export had them.

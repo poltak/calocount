@@ -34,6 +34,7 @@ interface ExportedEntry {
 export interface ExportData {
   entries: ExportedEntry[];
   plannedEntries: unknown[];
+  cheatDays: unknown[];
   settings: unknown;
   weights: unknown[];
   goalChanges: unknown[];
@@ -109,6 +110,7 @@ function* jsonChunks(data: ExportData, exportedAt: Date): Generator<string> {
   yield `${JSON.stringify({
     exportedAt: exportedAt.toISOString(),
     plannedEntries: data.plannedEntries,
+    cheatDays: data.cheatDays,
     settings: data.settings,
     weights: data.weights,
     goalChanges: data.goalChanges,

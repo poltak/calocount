@@ -67,6 +67,34 @@ test.describe("nutrition reads", () => {
       ],
     });
   });
+  test("should give each day its calorie target and whether it is a cheat day", async ({
+    agent,
+    ownerRequest,
+    apiOrigin,
+  }) => {
+    await ownerRequest.patch(`${apiOrigin}/api/settings`, {
+      data: { timezone: "UTC", dailyCalorieTarget: 1900 },
+    });
+    const cheat = await ownerRequest.put(
+      `${apiOrigin}/api/cheat-days/2026-09-12`,
+      { data: { dailyCalorieTarget: 2600 } },
+    );
+    expect(cheat.status()).toBe(200);
+
+    const result = await agent.callTool("get_nutrition_summary", {
+      start_date: "2026-09-11",
+      end_date: "2026-09-12",
+    });
+
+    expect(result.isError ?? false).toBe(false);
+    expect(result.structuredContent).toMatchObject({
+      days: [
+        { date: "2026-09-11", calorieTarget: 1900, cheatDay: false },
+        { date: "2026-09-12", calorieTarget: 2600, cheatDay: true },
+      ],
+      currentTargets: { caloriesKcal: 1900 },
+    });
+  });
   test("should page the range with a cursor and refuse an oversized range", async ({
     agent,
   }) => {

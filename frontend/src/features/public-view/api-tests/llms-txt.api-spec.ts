@@ -26,6 +26,9 @@ test.describe("the agent guide", () => {
     ]) {
       expect(guide).toContain(path);
     }
+    for (const field of ["days[].calorieTarget", "days[].cheatDay"]) {
+      expect(guide).toContain(`\`${field}\``);
+    }
     for (const tool of await agent.listTools()) {
       expect(guide).toContain(`\`${tool.name}\``);
     }

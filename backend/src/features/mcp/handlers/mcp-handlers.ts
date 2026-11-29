@@ -17,6 +17,7 @@ interface McpHandlerProps {
   logic: Pick<
     BackendLogic,
     | "authOAuthToken"
+    | "cheatDays"
     | "entries"
     | "entryReads"
     | "plannedEntries"

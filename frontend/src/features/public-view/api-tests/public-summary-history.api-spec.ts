@@ -154,6 +154,38 @@ test.describe("public summary history", () => {
     ]);
   });
 
+  test("should give each day its calorie target and whether it is a cheat day", async ({
+    ownerRequest,
+    anonymousRequest,
+    apiOrigin,
+  }) => {
+    await ownerRequest.patch(`${apiOrigin}/api/settings`, {
+      data: { publicViewEnabled: true, dailyCalorieTarget: 1900 },
+    });
+    const yesterday = new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
+    await ownerRequest.put(`${apiOrigin}/api/weights`, {
+      data: { logicalDate: yesterday, weightKg: 75 },
+    });
+    await ownerRequest.put(`${apiOrigin}/api/cheat-days/${yesterday}`, {
+      data: { dailyCalorieTarget: 2600 },
+    });
+
+    const response = await anonymousRequest.get(
+      `${apiOrigin}/api/public/summary?view=daily`,
+    );
+
+    const daily = await response.json();
+    expect(daily.days.at(-2)).toMatchObject({
+      date: yesterday,
+      calorieTarget: 2600,
+      cheatDay: true,
+    });
+    expect(daily.days.at(-1)).toMatchObject({
+      calorieTarget: 1900,
+      cheatDay: false,
+    });
+  });
+
   test("should round amounts and give the protein goal of the day", async ({
     ownerRequest,
     anonymousRequest,

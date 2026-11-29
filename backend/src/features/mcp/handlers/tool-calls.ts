@@ -15,6 +15,7 @@ import {
   weightsPayload,
 } from "../utils/nutrition-payloads.js";
 import { planPayload, plannedDay } from "../utils/planned-payloads.js";
+import { createCheatDayToolCalls } from "./cheat-day-tool-calls.js";
 import { createPlannedToolCalls } from "./planned-tool-calls.js";
 import {
   parseNutritionHistoryInput,
@@ -26,7 +27,10 @@ import {
   profileDataKey,
   type Profile,
 } from "@app/common/features/core/utils/profile";
-import { normaliseProteinGoalMode } from "@app/common/features/goals/utils/daily-targets";
+import {
+  calorieTargetsOfDays,
+  normaliseProteinGoalMode,
+} from "@app/common/features/goals/utils/daily-targets";
 import {
   NUTRIENT_KEYS,
   NUTRIENT_UPPER_LIMIT_KEYS,
@@ -36,6 +40,7 @@ import type { CallTool, ToolCallResult } from "./mcp-protocol.js";
 interface ToolCallProps {
   logic: Pick<
     BackendLogic,
+    | "cheatDays"
     | "entries"
     | "entryReads"
     | "plannedEntries"
@@ -256,28 +261,42 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
   const getNutritionSummary: ToolCall = async ({ ownerKey, args }) => {
     const range = parseNutritionSummaryInput(args);
     const settings = await logic.settings.read({ ownerKey });
-    const [{ timeZone, days }, goalChanges, plans] = await Promise.all([
-      logic.entryReads.nutritionDays({
-        ownerKey,
-        startDate: range.startDate,
-        endDate: range.endDate,
-        dayCount: range.dayCount,
-        timeZone: settings?.timezone,
-      }),
-      logic.settings.goalChanges({ ownerKey }),
-      logic.plannedEntries.list({
-        ownerKey,
-        startDate: range.startDate,
-        endDate: range.endDate,
-      }),
-    ]);
+    const [{ timeZone, days }, goalChanges, plans, cheatDays, goals] =
+      await Promise.all([
+        logic.entryReads.nutritionDays({
+          ownerKey,
+          startDate: range.startDate,
+          endDate: range.endDate,
+          dayCount: range.dayCount,
+          timeZone: settings?.timezone,
+        }),
+        logic.settings.goalChanges({ ownerKey }),
+        logic.plannedEntries.list({
+          ownerKey,
+          startDate: range.startDate,
+          endDate: range.endDate,
+        }),
+        logic.cheatDays.range({
+          ownerKey,
+          from: range.startDate,
+          to: range.endDate,
+        }),
+        logic.settings.dailyGoals({ ownerKey }),
+      ]);
+    const calorieTargets = new Map(
+      calorieTargetsOfDays({
+        dates: days.map((day) => day.date),
+        dailyGoal: goals.calories,
+        cheatDays,
+      }).map((target) => [target.date, target]),
+    );
     const proteinToday =
       normaliseProteinGoalMode(settings?.proteinGoalMode) === "gramsPerKg"
         ? await proteinGoalOfDay({
             logic,
             ownerKey,
             date: (await logic.entryReads.today({ ownerKey, timeZone })).date,
-            goals: await logic.settings.dailyGoals({ ownerKey }),
+            goals,
           })
         : null;
     return textResult({
@@ -287,6 +306,9 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
         timeZone,
         days: days.map((day) => ({
           ...day,
+          calorieTarget:
+            calorieTargets.get(day.date)?.targetKcal ?? goals.calories,
+          cheatDay: calorieTargets.get(day.date)?.cheatDay ?? false,
           ...plannedDay({
             eaten: day.totals,
             plans: plans.filter((plan) => plan.date === day.date),
@@ -316,6 +338,7 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
   };
 
   const planned = createPlannedToolCalls({ logic });
+  const manageCheatDay = createCheatDayToolCalls({ logic });
   const plannedFailure =
     "The planned meal request could not be completed. Check Calocount before retrying.";
   const tools = new Map<string, { run: ToolCall; failure: string }>([
@@ -365,6 +388,14 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
       { run: plannedTool(planned.managePlannedMeal), failure: plannedFailure },
     ],
     [
+      "manage_cheat_day",
+      {
+        run: plannedTool(manageCheatDay),
+        failure:
+          "The cheat day request could not be completed. Check Calocount before retrying.",
+      },
+    ],
+    [
       "get_weight_history",
       {
         run: getWeightHistory,
@@ -377,6 +408,7 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
     "update_meal",
     "plan_meals",
     "manage_planned_meal",
+    "manage_cheat_day",
   ]);
 
   /**

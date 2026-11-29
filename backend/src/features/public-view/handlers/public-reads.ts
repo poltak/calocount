@@ -4,6 +4,7 @@ import {
   zonedCalendar,
 } from "@app/common/features/core/utils/logical-date";
 import {
+  calorieTargetsOfDays,
   normaliseProteinGoalMode,
   proteinGoalForDay,
 } from "@app/common/features/goals/utils/daily-targets";
@@ -17,7 +18,7 @@ import {
 
 export type PublicLogic = Pick<
   BackendLogic,
-  "entryReads" | "settings" | "weights"
+  "cheatDays" | "entryReads" | "settings" | "weights"
 >;
 
 /** The daily view covers at most this many days, ending today. */
@@ -75,32 +76,41 @@ export async function readDaily({ logic, ownerKey, timeZone }: ReadProps) {
       .toSorted()[0] ?? toDate;
   const fromDate =
     firstTrackedDate < earliestDate ? earliestDate : firstTrackedDate;
-  const [totals, weights, proteinGoal] = await Promise.all([
+  const [totals, weights, proteinGoal, cheatDays, goals] = await Promise.all([
     logic.entryReads.dayTotals({ ownerKey, fromDate, toDate, timeZone }),
     logic.weights.range({ ownerKey, from: fromDate, to: toDate }),
     proteinGoalOf({ logic, ownerKey, timeZone, date: toDate, settings }),
+    logic.cheatDays.range({ ownerKey, from: fromDate, to: toDate }),
+    logic.settings.dailyGoals({ ownerKey }),
   ]);
   const calendar = zonedCalendar(timeZone);
   const totalsByDate = new Map(totals.map((day) => [day.date, day]));
   const weightByDate = new Map(
     weights.map((weight) => [weight.logicalDate, weight.weightKg]),
   );
-  const days = [];
+  const dates = [];
   for (let date = fromDate; date <= toDate; date = shiftDateKey(date, 1)) {
-    days.push({
-      ...publicDayTotals(
-        totalsByDate.get(date) ?? {
-          date,
-          calories: 0,
-          proteinG: 0,
-          carbsG: 0,
-          fatG: 0,
-          mealCount: 0,
-        },
-      ),
-      weightKg: weightByDate.get(date) ?? null,
-    });
+    dates.push(date);
   }
+  const days = calorieTargetsOfDays({
+    dates,
+    dailyGoal: goals.calories,
+    cheatDays,
+  }).map(({ date, targetKcal, cheatDay }) => ({
+    ...publicDayTotals(
+      totalsByDate.get(date) ?? {
+        date,
+        calories: 0,
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 0,
+        mealCount: 0,
+      },
+    ),
+    calorieTarget: targetKcal,
+    cheatDay,
+    weightKg: weightByDate.get(date) ?? null,
+  }));
   return {
     view: "daily" as const,
     date: toDate,

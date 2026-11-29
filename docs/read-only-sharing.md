@@ -88,8 +88,9 @@ food items:
 - the current calorie and protein targets;
 - `goalChanges`, the recorded changes of the calorie and protein goals, oldest
   first, so a reader can tell whether a goal was constant over a period; and
-- for each day: calories, protein, carbohydrate, fat, the entry count, and the
-  weight recorded that day or `null`.
+- for each day: calories, protein, carbohydrate, fat, the entry count, the
+  calorie target of the day (`calorieTarget`), whether the day is a cheat day
+  with its own target (`cheatDay`), and the weight recorded that day or `null`.
 
 The rows start on the first day with an entry or a weight and keep at most the
 latest 366 days. This makes daily totals and weights older than the dashboard's

@@ -50,9 +50,11 @@ test.describe("owner export", () => {
     // The tests cannot make an AI run, so the array is empty.
     expect(body.aiRuns).toEqual([]);
     expect(body.plannedEntries).toEqual([]);
+    expect(body.cheatDays).toEqual([]);
     expect(Object.keys(body)).toEqual([
       "exportedAt",
       "plannedEntries",
+      "cheatDays",
       "settings",
       "weights",
       "goalChanges",

@@ -157,7 +157,7 @@ export const GET_NUTRITION_HISTORY_TOOL = {
 export const GET_NUTRITION_SUMMARY_TOOL = {
   name: "get_nutrition_summary",
   title: "Summarize Calocount nutrition",
-  description: `Summarize completed (eaten) meal totals by day, with planned and projected (eaten plus planned) totals, for an inclusive date range of up to ${MAX_NUTRITION_RANGE_DAYS} days. Dates are days in the account's saved timezone, returned as timezone. Each nutrient includes recorded amount and coverage counts. currentTargets are the current settings, and currentTargets.protein.grams is the protein goal for today (in gramsPerKg mode, gramsPerKg times the latest weight, with that weight and its date). goalChanges lists the recorded calorie and protein goal changes; a goal change in gramsPerKg mode has null grams.`,
+  description: `Summarize completed (eaten) meal totals by day, with planned and projected (eaten plus planned) totals, for an inclusive date range of up to ${MAX_NUTRITION_RANGE_DAYS} days. Dates are days in the account's saved timezone, returned as timezone. Each nutrient includes recorded amount and coverage counts. Each day has calorieTarget (the calorie target of that date) and cheatDay (true when the date has its own cheat-day target); a cheat day over the daily goal is planned, not a miss. currentTargets are the current settings and keep the daily calorie goal; the own target of a cheat day is in the day. currentTargets.protein.grams is the protein goal for today (in gramsPerKg mode, gramsPerKg times the latest weight, with that weight and its date). goalChanges lists the recorded calorie and protein goal changes; a goal change in gramsPerKg mode has null grams.`,
   inputSchema: {
     type: "object",
     properties: {
@@ -198,6 +198,12 @@ export const GET_NUTRITION_SUMMARY_TOOL = {
                 status: { type: "string", enum: ["logged", "unlogged"] },
                 mealCount: { type: "integer", minimum: 0 },
                 itemCount: { type: "integer", minimum: 0 },
+                calorieTarget: {
+                  type: "number",
+                  description:
+                    "The calorie target of this date: its cheat-day target, or the daily calorie goal.",
+                },
+                cheatDay: { type: "boolean" },
                 totals: dailyMacroSchema,
                 planned: PLANNED_DAY_SCHEMAS.planned,
                 projected: PLANNED_DAY_SCHEMAS.projected,
@@ -219,6 +225,8 @@ export const GET_NUTRITION_SUMMARY_TOOL = {
                 "status",
                 "mealCount",
                 "itemCount",
+                "calorieTarget",
+                "cheatDay",
                 "totals",
                 "planned",
                 "projected",

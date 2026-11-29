@@ -65,6 +65,11 @@ JSON. This file contains no live data.
 - \`days[].fatG\`: grams of fat.
 - \`days[].mealCount\`: the number of entries logged. Each meal, snack or drink
   is one entry. \`0\` means nothing was logged, not that nothing was eaten.
+- \`days[].calorieTarget\`: the calorie target of that date in kcal. On a cheat
+  day it is the cheat day's own target. On any other date it is the daily
+  calorie goal now, because the goal of a past date is in \`goalChanges\`.
+- \`days[].cheatDay\`: \`true\` when the date is a cheat day with its own
+  \`calorieTarget\`. Do not count a cheat day over the daily goal as a miss.
 - \`days[].weightKg\`: the weight recorded that day in kilograms, or \`null\`.
 
 Goals before the first \`goalChanges\` row are not known. If the first row is on
@@ -198,6 +203,8 @@ Tools:
 - \`plan_meals\`: plans meals for today or tomorrow. It writes data.
 - \`manage_planned_meal\`: logs a planned meal as eaten, changes it or deletes
   it. It writes data.
+- \`manage_cheat_day\`: marks a date as a cheat day with its own calorie target,
+  or unmarks it. It writes data.
 
 The read tools take inclusive \`start_date\` and \`end_date\` values in
 \`YYYY-MM-DD\` format, covering at most 366 days. The dates are days in the

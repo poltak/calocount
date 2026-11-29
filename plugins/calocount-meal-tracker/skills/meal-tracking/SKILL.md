@@ -1,6 +1,6 @@
 ---
 name: meal-tracking
-description: Answer questions about recorded nutrition, estimate meal nutrition, plan meals for today or tomorrow, log new or planned meals, and edit saved meals when the user clearly asks.
+description: Answer questions about recorded nutrition, estimate meal nutrition, plan meals for today or tomorrow, log new or planned meals, mark cheat days, and edit saved meals when the user clearly asks.
 ---
 
 # Calocount meal tracking
@@ -30,6 +30,14 @@ For questions about recorded food, nutrients, or trends, use the read tools. Do 
 - Treat `null` as unknown. In a summary, `recordedAmount` is null when no item has a value. `knownItemCount` and `totalItemCount` show coverage; `complete` is true only when every item has a value. A recorded zero is different from null. Use `status` to tell an unlogged date from a logged date with zero totals.
 - `currentTargets.scope` is `current_settings_only`. These targets describe current settings, not past dates.
 - `goalChanges` lists the recorded calorie and protein goal changes, oldest first. Each entry gives the goals in effect from its `date`. Goals before the first entry are not known.
+
+## Cheat days
+
+A cheat day is a date with its own calorie target, for example a planned day of higher intake. Calories only. Protein targets do not change. Other dates use the daily calorie goal.
+
+- `get_nutrition_summary` gives each day `calorieTarget` and `cheatDay`. Compare the calories of a day with its own `calorieTarget`, not with `currentTargets.caloriesKcal`.
+- A cheat day over the daily goal but within its own `calorieTarget` is planned. Do not call it a miss or an overshoot.
+- Call `manage_cheat_day` only when the user asks to mark or unmark a cheat day. Use `action: "set"` with `date` and `calorie_target`, or `action: "clear"` with `date`. It takes `profile` as the other tools do. The result gives the `date`, its `calorie_target` and `cheat_day`.
 
 ## Edit a saved meal
 
