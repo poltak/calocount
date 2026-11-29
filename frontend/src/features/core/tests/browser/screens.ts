@@ -50,8 +50,10 @@ export async function seedThroughApi<Answer>(
   apiPath: string,
   data: unknown,
 ): Promise<Answer> {
+  // The backend refuses a change that does not name its own origin, as a page does.
   const response = await page.request.post(apiPath, {
     data,
+    headers: { origin: new URL(page.url()).origin },
   });
   if (!response.ok()) {
     throw new Error(`Seeding ${apiPath} failed: ${response.status()}`);
