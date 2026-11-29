@@ -21,6 +21,7 @@ import { MealsPanel } from "./meals-panel.js";
 import { NutrientConsistencyPanel } from "./nutrient-consistency-panel.js";
 import { NutritionOverview } from "./nutrition-overview.js";
 import { PhotoPreview } from "./photo-preview.js";
+import { PlannedEntriesPanel } from "./planned-entries-panel.js";
 import { ProteinTargetPanel } from "./protein-target-panel.js";
 import { SavedEntriesPanel } from "./saved-entries-panel.js";
 import { SectionTabs } from "./section-tabs.js";
@@ -267,6 +268,7 @@ function DashboardView(props: DashboardPageProps) {
               <LastFourWeeksPanel />
               <MacroPanel />
               {owner && <SavedEntriesPanel />}
+              {owner && <PlannedEntriesPanel />}
               <MealsPanel />
               <NutritionOverview />
             </section>

@@ -35,16 +35,32 @@ function NumberField({
 
 /** The form for a new entry on the day in view. The browser holds what the owner types. */
 export function AddEntryForm() {
-  const { dashboard, form } = useDashboard();
+  const { dashboard, form, planned } = useDashboard();
+  const { today } = dashboard.state;
   const saving = form.state.addEntryState === "running";
+  const planning = planned.state.actState === "running";
+  const futureDay = today !== null && planned.logic.isFutureDay({ today });
+  const planBlocked =
+    today === null ? null : planned.logic.planBlockedReason({ today });
+  const planFromForm = (element: HTMLFormElement) => {
+    void planned.logic
+      .planFromForm({ values: readEntryForm(element) })
+      .then((saved) => saved && form.logic.closeAddForm());
+  };
   return (
     <form
-      className={saving ? "add-meal-form is-pending" : "add-meal-form"}
-      aria-label="Log an entry"
-      aria-busy={saving}
+      className={
+        saving || planning ? "add-meal-form is-pending" : "add-meal-form"
+      }
+      aria-label={futureDay ? "Plan an entry" : "Log an entry"}
+      aria-busy={saving || planning}
       onSubmit={(event) => {
         event.preventDefault();
-        if (dashboard.state.selectedDate) {
+        if (futureDay) {
+          if (planBlocked === null) {
+            planFromForm(event.currentTarget);
+          }
+        } else if (dashboard.state.selectedDate) {
           void form.logic.addEntry({
             date: dashboard.state.selectedDate,
             values: readEntryForm(event.currentTarget),
@@ -54,19 +70,25 @@ export function AddEntryForm() {
     >
       <div className="form-heading">
         <div>
-          <strong>Log an entry</strong>
-          <span>Use a quick estimate now. You can edit it later.</span>
+          <strong>{futureDay ? "Plan an entry" : "Log an entry"}</strong>
+          <span>
+            {futureDay
+              ? "Plan what you expect to eat. You can edit it later."
+              : "Use a quick estimate now. You can edit it later."}
+          </span>
         </div>
-        <label>
-          Time
-          <input
-            name="time"
-            type="time"
-            defaultValue={form.state.formTime}
-            required
-            aria-label="Entry time"
-          />
-        </label>
+        {!futureDay && (
+          <label>
+            Time
+            <input
+              name="time"
+              type="time"
+              defaultValue={form.state.formTime}
+              required
+              aria-label="Entry time"
+            />
+          </label>
+        )}
         <label>
           Type
           <select
@@ -107,20 +129,40 @@ export function AddEntryForm() {
       <NumberField label="Protein (g)" name="protein" placeholder="30" />
       <NumberField label="Carbs (g)" name="carbs" placeholder="45" />
       <NumberField label="Fat (g)" name="fat" placeholder="15" />
-      <label className="meal-photo-field">
-        Photo (optional)
-        <input name="photo" type="file" accept={MEAL_PHOTO_TYPES.join(",")} />
-        <small>JPEG, PNG, or WebP · up to 10 MB</small>
-      </label>
+      {!futureDay && (
+        <label className="meal-photo-field">
+          Photo (optional)
+          <input name="photo" type="file" accept={MEAL_PHOTO_TYPES.join(",")} />
+          <small>JPEG, PNG, or WebP · up to 10 MB</small>
+        </label>
+      )}
       <NutrientFields idPrefix="nutrition-" />
-      <button
-        className="save-button"
-        type="submit"
-        disabled={saving}
-        aria-busy={saving}
-      >
-        {saving ? "Saving…" : "Save entry"}
-      </button>
+      {!futureDay && (
+        <button
+          className="save-button"
+          type="submit"
+          disabled={saving || planning}
+          aria-busy={saving}
+        >
+          {saving ? "Saving…" : "Save entry"}
+        </button>
+      )}
+      {planBlocked === null && (
+        <button
+          className={futureDay ? "save-button" : "cancel-button plan-button"}
+          type={futureDay ? "submit" : "button"}
+          disabled={saving || planning}
+          aria-busy={planning}
+          onClick={(event) => {
+            const { form: element } = event.currentTarget;
+            if (!futureDay && element?.reportValidity()) {
+              planFromForm(element);
+            }
+          }}
+        >
+          {planning ? "Planning…" : "Add to plan"}
+        </button>
+      )}
     </form>
   );
 }

@@ -106,7 +106,9 @@ export class TodayPageObject {
       name: "Add entry",
       exact: true,
     });
-    this.addEntryForm = page.getByRole("form", { name: "Log an entry" });
+    this.addEntryForm = page.getByRole("form", {
+      name: /^(Log|Plan) an entry$/,
+    });
     this.dayHeading = page.getByRole("heading", { level: 1 });
     this.previousDayButton = page.getByRole("button", {
       name: "Previous day",

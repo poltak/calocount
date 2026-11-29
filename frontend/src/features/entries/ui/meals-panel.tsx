@@ -10,9 +10,10 @@ import { EntryRow } from "./entry-row.js";
 
 /** The entries of the day in view, the form for a new one, and the total of the day. */
 export function MealsPanel() {
-  const { dashboard, form, actions, busy, audience } = useDashboard();
+  const { dashboard, form, actions, planned, busy, audience } = useDashboard();
   const readOnly = audience === "public";
-  const { entries, selectedDate, loadDayState } = dashboard.state;
+  const { entries, selectedDate, loadDayState, today } = dashboard.state;
+  const planningDay = today !== null && planned.logic.isFutureDay({ today });
   const totals = dayTotals(entries);
   const weekday = weekdayOf(selectedDate ?? "");
   const creating = form.state.addEntryState === "running";
@@ -72,8 +73,17 @@ export function MealsPanel() {
                 <span className="empty-icon" aria-hidden="true">
                   ＋
                 </span>
-                <strong>{`No entries logged for ${weekday}`}</strong>
-                <span>Tap “Add entry” to record what you consumed.</span>
+                {planningDay ? (
+                  <>
+                    <strong>Nothing is logged on a planning day.</strong>
+                    <span>Use Add to plan.</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{`No entries logged for ${weekday}`}</strong>
+                    <span>Tap “Add entry” to record what you consumed.</span>
+                  </>
+                )}
               </>
             )}
           </div>

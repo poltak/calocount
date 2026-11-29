@@ -3,9 +3,15 @@ import { useDashboard } from "./dashboard-context.js";
 
 /** The entries that the owner keeps to log again. */
 export function SavedEntriesPanel() {
-  const { dashboard, actions, busy } = useDashboard();
+  const { dashboard, actions, planned, busy } = useDashboard();
   const { savedEntries, today, loadSavedEntriesError } = dashboard.state;
   const { runningAction } = actions.state;
+  const planningSelected = planned.state.actState === "running";
+  const canPlan =
+    today !== null && planned.logic.planBlockedReason({ today }) === null;
+  const selected = planned.logic.selectedAmong({
+    savedIds: savedEntries.map(({ id }) => id),
+  });
   return (
     <section
       className="panel saved-entries-panel"
@@ -18,6 +24,23 @@ export function SavedEntriesPanel() {
             Saved entries <span>{savedEntries.length}</span>
           </h2>
         </div>
+        {canPlan && selected.length > 0 && (
+          <button
+            className="primary-button"
+            type="button"
+            disabled={busy}
+            aria-busy={planningSelected}
+            onClick={() =>
+              void planned.logic.planSelected({
+                savedIds: savedEntries.map(({ id }) => id),
+              })
+            }
+          >
+            {planningSelected
+              ? "Planning…"
+              : `Plan selected (${selected.length})`}
+          </button>
+        )}
       </div>
       {loadSavedEntriesError !== null && (
         <p className="saved-entries-error" role="alert">
@@ -40,20 +63,41 @@ export function SavedEntriesPanel() {
             const removing =
               runningAction?.kind === "remove" &&
               runningAction.entryId === saved.id;
+            const name = saved.items[0]?.name || saved.caption || "Saved entry";
+            const text = (
+              <div>
+                <strong>{name}</strong>
+                <span>
+                  {`${formatKcal(saved.totalCalories)} kcal · ${formatNumber(saved.totalProteinG)}g protein`}
+                </span>
+              </div>
+            );
+            const planning =
+              planned.state.runningAction?.kind === "plan" &&
+              planned.state.runningAction.sourceId === saved.id;
             return (
               <div
                 className="saved-entry-row"
                 key={saved.id}
-                aria-busy={tracking || removing}
+                aria-busy={tracking || removing || planning}
               >
-                <div>
-                  <strong>
-                    {saved.items[0]?.name || saved.caption || "Saved entry"}
-                  </strong>
-                  <span>
-                    {`${formatKcal(saved.totalCalories)} kcal · ${formatNumber(saved.totalProteinG)}g protein`}
-                  </span>
-                </div>
+                {canPlan ? (
+                  <label className="saved-entry-pick">
+                    <input
+                      className="saved-entry-check"
+                      type="checkbox"
+                      checked={selected.includes(saved.id)}
+                      disabled={busy}
+                      aria-label={`Select ${name} to plan`}
+                      onChange={() =>
+                        planned.logic.toggleSaved({ id: saved.id })
+                      }
+                    />
+                    {text}
+                  </label>
+                ) : (
+                  <div className="saved-entry-pick">{text}</div>
+                )}
                 <div className="saved-entry-actions">
                   <button
                     className="track-button"
@@ -66,6 +110,22 @@ export function SavedEntriesPanel() {
                   >
                     {tracking ? "Tracking…" : "Track now"}
                   </button>
+                  {canPlan && (
+                    <button
+                      className="plan-button"
+                      type="button"
+                      disabled={busy}
+                      aria-busy={planning}
+                      aria-label={`Plan ${name}`}
+                      onClick={() =>
+                        void planned.logic.planSaved({
+                          savedEntryIds: [saved.id],
+                        })
+                      }
+                    >
+                      {planning ? "Planning…" : "Plan"}
+                    </button>
+                  )}
                   <button
                     className="remove-saved-entry-button"
                     type="button"
