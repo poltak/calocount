@@ -1,3 +1,4 @@
+import { createPlannedEntryHandlers } from "../../entries/handlers/planned-entry-handlers.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
@@ -61,6 +62,7 @@ function createBusinessHttpApp({ app }: ApiHttpAppProps) {
     .route("/export", createExportHandlers({ logic: app.logic }))
     .route("/meals", createEntryHandlers({ logic: app.logic }))
     .route("/photos", createPhotoHandlers({ logic: app.logic }))
+    .route("/planned-entries", createPlannedEntryHandlers({ logic: app.logic }))
     .route("/saved-entries", createSavedEntryHandlers({ logic: app.logic }))
     .route("/insights", createInsightsHandlers({ logic: app.logic }))
     .route("/settings", createSettingsHandlers({ logic: app.logic }))

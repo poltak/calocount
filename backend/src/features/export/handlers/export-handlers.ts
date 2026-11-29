@@ -4,7 +4,10 @@ import type { SessionEnvironment } from "../../entries/handlers/types.js";
 import { exportStream } from "../utils/export-format.js";
 
 interface ExportHandlerProps {
-  logic: Pick<BackendLogic, "entryReads" | "settings" | "weights">;
+  logic: Pick<
+    BackendLogic,
+    "entryReads" | "settings" | "weights" | "plannedEntries"
+  >;
 }
 
 function withoutOwnerKey<Row extends { ownerKey: string }>(row: Row) {
@@ -32,22 +35,34 @@ export function createExportHandlers({ logic }: ExportHandlerProps) {
       );
     }
     const { ownerKey } = context.get("session");
-    const [everything, settings, weights, goalChanges] = await Promise.all([
-      logic.entryReads.everything({ ownerKey }),
-      logic.settings.read({ ownerKey }),
-      logic.weights.range({
-        ownerKey,
-        from: "0000-01-01",
-        to: "9999-12-31",
-      }),
-      logic.settings.goalChanges({ ownerKey, limit: Number.MAX_SAFE_INTEGER }),
-    ]);
+    const [everything, settings, weights, goalChanges, plannedEntries] =
+      await Promise.all([
+        logic.entryReads.everything({ ownerKey }),
+        logic.settings.read({ ownerKey }),
+        logic.weights.range({
+          ownerKey,
+          from: "0000-01-01",
+          to: "9999-12-31",
+        }),
+        logic.settings.goalChanges({
+          ownerKey,
+          limit: Number.MAX_SAFE_INTEGER,
+        }),
+        format === "json"
+          ? logic.plannedEntries.list({
+              ownerKey,
+              startDate: "0000-01-01",
+              endDate: "9999-12-31",
+            })
+          : [],
+      ]);
     return new Response(
       exportStream({
         format,
         exportedAt: new Date(everything.exportedAt),
         data: {
           entries: everything.entries,
+          plannedEntries,
           aiRuns: everything.aiRuns.map(withoutOwnerKey),
           settings: settings ? withoutOwnerKey(settings) : null,
           // Newest first, as the old export had them.

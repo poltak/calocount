@@ -1,3 +1,4 @@
+import { PlannedEntriesLogic } from "../entries/logic/planned-entries-logic.js";
 import { AuthConnectionsLogic } from "../auth/logic/auth-connections-logic.js";
 import { AuthOAuthLogic } from "../auth/logic/auth-oauth-logic.js";
 import { AuthOAuthTokenLogic } from "../auth/logic/auth-oauth-token-logic.js";
@@ -93,6 +94,7 @@ export function composeApp({
     entryReads: new EntryReadsLogic({ storage, services }),
     health: new HealthLogic({ storage, services }),
     photoCleanup: new PhotoCleanupLogic({ storage, services }),
+    plannedEntries: new PlannedEntriesLogic({ storage, services, atomic }),
     savedEntries: new SavedEntriesLogic({ storage, services, atomic }),
     settings: new SettingsLogic({ storage, services, atomic }),
     weights: new WeightsLogic({ storage, services }),
