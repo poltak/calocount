@@ -393,17 +393,6 @@
 .add-meal-form input,
 .add-meal-form select {
   width: 100%;
-  min-height: 34px;
-  padding: 5px 10px;
-  border: 1px solid var(--form-control-border);
-  border-radius: var(--radius-control);
-  outline: 0;
-  background: var(--form-control-background);
-  color: var(--foreground);
-  font-size: 13px;
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
 }
 .inline-editor input[type="file"],
 .add-meal-form input[type="file"] {
@@ -432,13 +421,6 @@
 }
 .editor-type-field {
   grid-column: span 2;
-}
-.inline-editor input:focus,
-.inline-editor select:focus,
-.add-meal-form input:focus,
-.add-meal-form select:focus {
-  border-color: var(--orange);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 22%, transparent);
 }
 .done-button {
   min-height: 34px;

@@ -183,23 +183,7 @@
 
 .weight-form input {
   width: 100%;
-  min-height: 34px;
-  padding: 5px 10px;
-  border: 1px solid var(--form-control-border);
-  border-radius: var(--radius-control);
-  outline: 0;
-  background: var(--form-control-background);
-  color: var(--foreground);
-  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
-}
-
-.weight-form input:focus {
-  border-color: var(--orange);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 22%, transparent);
 }
 
 .cancel-button:disabled {

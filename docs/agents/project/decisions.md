@@ -77,6 +77,7 @@ The project's own choices, with their reasons. Read this file when you read
     accent color needs a ratio of at least 4.5:1 on `--surface` in both
     themes, such as `--cheat-text`.
   - Each kind of mark on a chart has an entry in its legend.
+  - A text field or a select in a dashboard form gets its look from the selector list in `form-control.css`. Add a new form to that list, and keep only its width and number style in its own rule.
 - **API black-box tests for the routes that no page calls.** The MCP endpoint,
   OAuth, the public summary JSON, `/llms.txt` and the export routes have no
   page, so the black-box tests cannot reach them, and an integration test

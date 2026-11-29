@@ -1,0 +1,30 @@
+/* One look for the fields of the dashboard forms. A form keeps only its own width and number style. */
+.weight-form input,
+.add-meal-form input,
+.add-meal-form select,
+.inline-editor input,
+.inline-editor select,
+.planned-consume-form input,
+.cheat-day-form input {
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--form-control-border);
+  border-radius: var(--radius-control);
+  outline: 0;
+  background: var(--form-control-background);
+  color: var(--foreground);
+  font-size: 13px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.weight-form input:focus,
+.add-meal-form input:focus,
+.add-meal-form select:focus,
+.inline-editor input:focus,
+.inline-editor select:focus,
+.planned-consume-form input:focus,
+.cheat-day-form input:focus {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 22%, transparent);
+}
