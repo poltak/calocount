@@ -12,6 +12,9 @@ import type {
   NewMealLog,
   NewMealRevision,
   SavedEntryRow,
+  PlannedEntryRow,
+  PlannedEntryUpdate,
+  PlanRevision,
 } from "./types.js";
 
 /** D1 allows 100 bound values in a statement, and the query of the items also binds the owner. */
@@ -546,5 +549,133 @@ export class EntriesStorage {
         .where("ownerKey", "=", ownerKey)
         .where("id", "=", id),
     );
+  }
+
+  listPlannedEntries({
+    ownerKey,
+    startDate,
+    endDate,
+  }: {
+    ownerKey: string;
+    startDate: string;
+    endDate: string;
+  }) {
+    return this.deps.db
+      .selectFrom("plannedEntries")
+      .selectAll()
+      .where("ownerKey", "=", ownerKey)
+      .where("logicalDate", ">=", startDate)
+      .where("logicalDate", "<=", endDate)
+      .orderBy("createdAt")
+      .orderBy(sql`rowid`)
+      .execute();
+  }
+
+  findPlannedEntry({ ownerKey, id }: { ownerKey: string; id: string }) {
+    return this.deps.db
+      .selectFrom("plannedEntries")
+      .selectAll()
+      .where("ownerKey", "=", ownerKey)
+      .where("id", "=", id)
+      .executeTakeFirst();
+  }
+
+  findPlannedEntryByRequestId({
+    ownerKey,
+    requestId,
+  }: {
+    ownerKey: string;
+    requestId: string;
+  }) {
+    return this.deps.db
+      .selectFrom("plannedEntries")
+      .selectAll()
+      .where("ownerKey", "=", ownerKey)
+      .where("requestId", "=", requestId)
+      .executeTakeFirst();
+  }
+
+  planInsertPlannedEntry(row: PlannedEntryRow) {
+    return planWrite(
+      this.deps.db
+        .insertInto("plannedEntries")
+        .values(row)
+        .onConflict((conflict) =>
+          conflict.columns(["ownerKey", "requestId"]).doNothing(),
+        ),
+    );
+  }
+
+  planUpdatePlannedEntry({
+    ownerKey,
+    id,
+    revision,
+    patch,
+  }: PlanRevision & {
+    patch: PlannedEntryUpdate;
+  }) {
+    return planQuery(
+      this.deps.db
+        .updateTable("plannedEntries")
+        .set((eb) => ({ ...patch, revision: eb("revision", "+", 1) }))
+        .where("ownerKey", "=", ownerKey)
+        .where("id", "=", id)
+        .where("revision", "=", revision)
+        .returningAll(),
+    );
+  }
+
+  planDeletePlannedEntry({
+    ownerKey,
+    id,
+    revision,
+  }: Omit<PlanRevision, "revision"> & {
+    revision?: number;
+  }) {
+    let query = this.deps.db
+      .deleteFrom("plannedEntries")
+      .where("ownerKey", "=", ownerKey)
+      .where("id", "=", id);
+    if (revision !== undefined) {
+      query = query.where("revision", "=", revision);
+    }
+    return planWrite(query);
+  }
+
+  planConsumePlannedEntry({
+    plan,
+    meal,
+    items,
+  }: {
+    plan: PlanRevision;
+    meal: NewMealLog;
+    items: NewMealItem[];
+  }) {
+    const { db } = this.deps;
+    const guard = db
+      .selectFrom("plannedEntries")
+      .select("id")
+      .where("ownerKey", "=", plan.ownerKey)
+      .where("id", "=", plan.id)
+      .where("revision", "=", plan.revision);
+    const valuesIfCurrent = (row: NewMealLog | NewMealItem) =>
+      sql`select ${sql.join(Object.values(row))} where exists ${guard}`;
+    return [
+      planWrite(
+        db
+          .insertInto("mealLogs")
+          .columns(Object.keys(meal) as (keyof NewMealLog)[])
+          .expression(valuesIfCurrent(meal)),
+      ),
+      ...items.map((item) =>
+        planWrite(
+          db
+            .insertInto("mealItems")
+            .columns(Object.keys(item) as (keyof NewMealItem)[])
+            .expression(valuesIfCurrent(item)),
+        ),
+      ),
+      this.planDeletePlannedEntry(plan),
+    ];
   }
 }

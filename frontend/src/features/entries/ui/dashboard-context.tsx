@@ -1,4 +1,10 @@
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  type ReactNode,
+} from "react";
 import type { Audience } from "../../core/logic/types.js";
 import { useLogic } from "../../core/logic/use-logic.js";
 import type { SettingsEvents } from "../../settings/types.js";
@@ -8,12 +14,18 @@ import { DashboardLogic } from "./dashboard-logic.js";
 import { EntryActionsLogic } from "./entry-actions-logic.js";
 import { EntryFormLogic } from "./entry-form-logic.js";
 import { PhotoPreviewLogic } from "./photo-preview-logic.js";
+import { PlannedEntriesLogic } from "./planned-entries-logic.js";
 
 interface DashboardContextValue {
   dashboard: { logic: DashboardLogic; state: DashboardLogic["state"] };
   form: { logic: EntryFormLogic; state: EntryFormLogic["state"] };
   actions: { logic: EntryActionsLogic; state: EntryActionsLogic["state"] };
   photos: { logic: PhotoPreviewLogic; state: PhotoPreviewLogic["state"] };
+  /** The plans of the day in view. Only the owner's page reads them. */
+  planned: {
+    logic: PlannedEntriesLogic;
+    state: PlannedEntriesLogic["state"];
+  };
   /** True while a change or a read runs, so the buttons that start another wait. */
   busy: boolean;
   audience: Audience;
@@ -66,9 +78,21 @@ export function DashboardProvider({
     }),
     [app, audience],
   );
+  const plannedDeps = useMemo(
+    () => ({
+      storage: {},
+      services: { clock: app.services.clock },
+      api: { "planned-entries": app.api["planned-entries"] },
+    }),
+    [app],
+  );
   const photos = useLogic({ LogicClass: PhotoPreviewLogic, deps: photoDeps });
   const form = useLogic({ LogicClass: EntryFormLogic, deps: formDeps });
   const actions = useLogic({ LogicClass: EntryActionsLogic, deps: actionDeps });
+  const planned = useLogic({
+    LogicClass: PlannedEntriesLogic,
+    deps: plannedDeps,
+  });
   const dashboardDeps = useMemo(
     () => ({
       storage: { entries: app.storage.entries },
@@ -84,24 +108,47 @@ export function DashboardProvider({
         public: app.api.public,
       },
       audience,
-      entryEvents: [form.logic.events, actions.logic.events],
+      entryEvents: [
+        form.logic.events,
+        actions.logic.events,
+        planned.logic.events,
+      ],
       settingsEvents: settingsEvents ? [settingsEvents] : [],
       weightEvents: weightEvents ? [weightEvents] : [],
     }),
-    [app, audience, form.logic, actions.logic, settingsEvents, weightEvents],
+    [
+      app,
+      audience,
+      form.logic,
+      actions.logic,
+      planned.logic,
+      settingsEvents,
+      weightEvents,
+    ],
   );
   const dashboard = useLogic({
     LogicClass: DashboardLogic,
     deps: dashboardDeps,
   });
+  const { selectedDate, reloadKey } = dashboard.state;
+  const plannedLogic = planned.logic;
+  // The plans follow the day in view, and they are read again with each read of the dashboard.
+  useEffect(() => {
+    if (audience === "owner" && selectedDate !== null) {
+      void plannedLogic.load({ date: selectedDate });
+    }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `reloadKey` changes with each read of the dashboard, which is when the plans are read again.
+  }, [audience, plannedLogic, selectedDate, reloadKey]);
   const value: DashboardContextValue = {
     dashboard,
     form,
     actions,
     photos,
+    planned,
     busy:
       form.logic.busy ||
       actions.logic.busy ||
+      planned.logic.busy ||
       weightBusy ||
       dashboard.state.loadDashboardState === "running",
     audience,

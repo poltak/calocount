@@ -1,3 +1,4 @@
+import type { BaseTable } from "../../core/database/table-kinds.js";
 import type { Selectable } from "kysely";
 import type {
   NutrientKey,
@@ -82,6 +83,42 @@ interface SavedEntryTable {
   updatedAt: number;
 }
 
+interface PlannedEntryTable extends BaseTable {
+  ownerKey: string;
+  logicalDate: string;
+  snapshotJson: string;
+  caption: string;
+  mealType: string | null;
+  totalCalories: number;
+  totalProteinG: number;
+  totalCarbsG: number;
+  totalFatG: number;
+  savedEntryId: string | null;
+  requestId: string | null;
+  revision: number;
+}
+
+export interface PlanRevision {
+  ownerKey: string;
+  id: string;
+  revision: number;
+}
+
+export type PlannedEntryRow = Selectable<PlannedEntryTable>;
+
+export type PlannedEntryUpdate = Pick<
+  PlannedEntryRow,
+  | "logicalDate"
+  | "snapshotJson"
+  | "caption"
+  | "mealType"
+  | "totalCalories"
+  | "totalProteinG"
+  | "totalCarbsG"
+  | "totalFatG"
+  | "updatedAt"
+>;
+
 /** Only the columns that the delete of an entry reads. Later phases that use the rest add them. */
 interface AnalysisJobTable {
   id: string;
@@ -118,6 +155,7 @@ export interface EntriesTables {
   mealItems: MealItemTable;
   mealRevisions: MealRevisionTable;
   savedEntries: SavedEntryTable;
+  plannedEntries: PlannedEntryTable;
   analysisJobs: AnalysisJobTable;
   aiRuns: AiRunTable;
 }

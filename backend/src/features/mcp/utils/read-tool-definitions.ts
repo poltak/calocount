@@ -7,6 +7,10 @@ import {
   SOURCE_FORM_OUTPUT_KEYS,
 } from "./nutrition-read-input.js";
 import {
+  PLANNED_DAY_SCHEMAS,
+  PLAN_SCHEMA,
+} from "./planned-tool-definitions.js";
+import {
   SECURITY_SCHEMES,
   TIMEZONE_OUTPUT_DESCRIPTION,
   dailyMacroSchema,
@@ -21,7 +25,7 @@ import {
 export const GET_NUTRITION_HISTORY_TOOL = {
   name: "get_nutrition_history",
   title: "Read Calocount nutrition history",
-  description: `Read completed meal items for an inclusive date range of up to ${MAX_NUTRITION_RANGE_DAYS} days. Dates are days in the account's saved timezone, returned as timezone. Results include known and unknown nutrient values. Use the opaque next_cursor to read the next page.`,
+  description: `Read completed meal items for an inclusive date range of up to ${MAX_NUTRITION_RANGE_DAYS} days, with planned_meals (not eaten) on the first page. Dates are days in the account's saved timezone, returned as timezone. Results include known and unknown nutrient values. Use the opaque next_cursor to read the next page.`,
   inputSchema: {
     type: "object",
     properties: {
@@ -118,6 +122,12 @@ export const GET_NUTRITION_HISTORY_TOOL = {
               additionalProperties: false,
             },
           },
+          planned_meals: {
+            type: "array",
+            description:
+              "Meals planned in the range, not eaten. Only on the first page. Use plan_id and revision with manage_planned_meal.",
+            items: PLAN_SCHEMA,
+          },
           has_more: { type: "boolean" },
           next_cursor: { type: ["string", "null"] },
         },
@@ -147,7 +157,7 @@ export const GET_NUTRITION_HISTORY_TOOL = {
 export const GET_NUTRITION_SUMMARY_TOOL = {
   name: "get_nutrition_summary",
   title: "Summarize Calocount nutrition",
-  description: `Summarize completed meal totals by day for an inclusive date range of up to ${MAX_NUTRITION_RANGE_DAYS} days. Dates are days in the account's saved timezone, returned as timezone. Each nutrient includes recorded amount and coverage counts. currentTargets are the current settings, and currentTargets.protein.grams is the protein goal for today (in gramsPerKg mode, gramsPerKg times the latest weight, with that weight and its date). goalChanges lists the recorded calorie and protein goal changes; a goal change in gramsPerKg mode has null grams.`,
+  description: `Summarize completed (eaten) meal totals by day, with planned and projected (eaten plus planned) totals, for an inclusive date range of up to ${MAX_NUTRITION_RANGE_DAYS} days. Dates are days in the account's saved timezone, returned as timezone. Each nutrient includes recorded amount and coverage counts. currentTargets are the current settings, and currentTargets.protein.grams is the protein goal for today (in gramsPerKg mode, gramsPerKg times the latest weight, with that weight and its date). goalChanges lists the recorded calorie and protein goal changes; a goal change in gramsPerKg mode has null grams.`,
   inputSchema: {
     type: "object",
     properties: {
@@ -189,6 +199,8 @@ export const GET_NUTRITION_SUMMARY_TOOL = {
                 mealCount: { type: "integer", minimum: 0 },
                 itemCount: { type: "integer", minimum: 0 },
                 totals: dailyMacroSchema,
+                planned: PLANNED_DAY_SCHEMAS.planned,
+                projected: PLANNED_DAY_SCHEMAS.projected,
                 nutrients: nutrientCoverageOutputSchema,
                 sourceFormAmounts: {
                   type: "object",
@@ -208,6 +220,8 @@ export const GET_NUTRITION_SUMMARY_TOOL = {
                 "mealCount",
                 "itemCount",
                 "totals",
+                "planned",
+                "projected",
                 "nutrients",
                 "sourceFormAmounts",
               ],

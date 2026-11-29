@@ -42,7 +42,8 @@ export function EntryRow({
   /** Set for a row that stands for an entry that is still saving. */
   pending?: PendingKind;
 }) {
-  const { dashboard, form, actions, photos, busy, audience } = useDashboard();
+  const { dashboard, form, actions, photos, planned, busy, audience } =
+    useDashboard();
   const readOnly = audience === "public";
   const { savedEntries, today, selectedDate, openDetailIds } = dashboard.state;
   const saved = savedEntries.some(
@@ -57,6 +58,9 @@ export function EntryRow({
   const copying = runningHere("copy");
   const duplicating = runningHere("duplicate");
   const deleting = runningHere("delete");
+  const planningAgain =
+    planned.state.runningAction?.kind === "plan" &&
+    planned.state.runningAction.sourceId === entry.id;
   const inspected = dashboard.state.inspectedEntryId === entry.id;
   const articleRef = useRef<HTMLElement>(null);
   // An insight sent the owner here: bring the editor into view and focus it.
@@ -166,6 +170,22 @@ export function EntryRow({
                   {copying ? "Copying…" : "Copy to today"}
                 </button>
               )}
+              <button
+                className="plan-button"
+                type="button"
+                disabled={busy}
+                aria-busy={planningAgain}
+                aria-label={`Plan ${entry.name} again`}
+                onClick={() =>
+                  today &&
+                  void planned.logic.planFromEntry({
+                    entryId: entry.id,
+                    date: today,
+                  })
+                }
+              >
+                {planningAgain ? "Planning…" : "Plan again"}
+              </button>
               <button
                 className="duplicate-button"
                 type="button"

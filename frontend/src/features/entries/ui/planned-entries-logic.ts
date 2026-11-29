@@ -1,0 +1,403 @@
+import {
+  Logic,
+  type TaskFieldErrors,
+  type TaskState,
+} from "@app/common/features/core/logic/logic";
+import {
+  shiftDateKey,
+  zonedCalendar,
+  zonedTimestamp,
+} from "@app/common/features/core/utils/logical-date";
+import {
+  ApiRequestError,
+  encodeApiParam,
+  requireApiSuccess,
+  type ApiResponseBody,
+  type BackendApi,
+} from "../../api/client/api-client.js";
+import type { FrontendLogicProps } from "../../core/logic/types.js";
+import { clockTime } from "../../core/utils/dashboard-format.js";
+import type { EntryEvent } from "../types.js";
+import { newEntryBody, type NewEntryValues } from "../utils/entry-form.js";
+
+type PlannedEntriesProps = FrontendLogicProps<
+  never,
+  "clock",
+  "planned-entries"
+>;
+type PlansApi = BackendApi["planned-entries"];
+type Plan = ApiResponseBody<PlansApi["$get"], 200>["plans"][number];
+type CreatePlanBody = Parameters<PlansApi["$post"]>[0]["json"];
+type PlanSource =
+  | Pick<Extract<CreatePlanBody, { savedEntryIds: unknown }>, "savedEntryIds">
+  | Pick<Extract<CreatePlanBody, { mealId: unknown }>, "mealId">
+  | Pick<Extract<CreatePlanBody, { entry: unknown }>, "entry">;
+
+interface PlannedEntriesState {
+  date: string;
+  plans: Plan[];
+  loadState: TaskState;
+  loadError: string | null;
+  actState: TaskState;
+  actError: string | null;
+  consumeState: TaskState;
+  consumeError: string | null;
+  consumeFieldErrors: TaskFieldErrors | null;
+  consumingPlanId: string | null;
+  consumeTime: string;
+  /** The saved entries that the owner ticked, to plan together. */
+  selectedSavedIds: string[];
+  /** The change that runs, so that its button shows it. `sourceId` is the saved entry or the eaten entry that a plan comes from. */
+  runningAction:
+    | { kind: "delete" | "move"; planId: string }
+    | { kind: "plan"; sourceId: string }
+    | null;
+  /** Says where a plan went when it is not on the day in view. */
+  notice: string | null;
+}
+
+export class PlannedEntriesLogic extends Logic<
+  PlannedEntriesProps,
+  PlannedEntriesState,
+  EntryEvent
+> {
+  private loadVersion = 0;
+
+  constructor(deps: PlannedEntriesProps) {
+    super({
+      deps,
+      initialState: {
+        date: "",
+        plans: [],
+        loadState: "pristine",
+        loadError: null,
+        actState: "pristine",
+        actError: null,
+        consumeState: "pristine",
+        consumeError: null,
+        consumeFieldErrors: null,
+        consumingPlanId: null,
+        consumeTime: "",
+        selectedSavedIds: [],
+        runningAction: null,
+        notice: null,
+      },
+    });
+  }
+
+  /** True while a request of this Logic runs, so the page can hold the other actions. */
+  get busy(): boolean {
+    const { actState, consumeState } = this.state;
+    return actState === "running" || consumeState === "running";
+  }
+
+  /** True when the day in view is before today, so that its plans can move to today. */
+  isPastDay({ today }: { today: string }): boolean {
+    return this.state.date < today;
+  }
+
+  /** True when the day in view is after today, so that it takes plans and no entries. */
+  isFutureDay({ today }: { today: string }): boolean {
+    return this.state.date > today;
+  }
+
+  /**
+   * Why the day in view cannot take a plan, or `null`. The backend plans only
+   * today and tomorrow.
+   */
+  planBlockedReason({ today }: { today: string }): string | null {
+    const { date } = this.state;
+    return date === today || date === shiftDateKey(today, 1)
+      ? null
+      : "Plans are for today and tomorrow only.";
+  }
+
+  toggleSaved({ id }: { id: string }): void {
+    const { selectedSavedIds } = this.state;
+    this.setState({
+      selectedSavedIds: selectedSavedIds.includes(id)
+        ? selectedSavedIds.filter((selected) => selected !== id)
+        : [...selectedSavedIds, id],
+    });
+  }
+
+  /** The ticked saved entries that still exist, in the order of the list. */
+  selectedAmong({ savedIds }: { savedIds: string[] }): string[] {
+    return savedIds.filter((id) => this.state.selectedSavedIds.includes(id));
+  }
+
+  async planSelected({ savedIds }: { savedIds: string[] }): Promise<void> {
+    const savedEntryIds = this.selectedAmong({ savedIds });
+    if (savedEntryIds.length === 0) {
+      return;
+    }
+    await this.planSaved({ savedEntryIds });
+    if (this.state.actState === "success") {
+      this.setState({ selectedSavedIds: [] });
+    }
+  }
+
+  async load({ date }: { date: string }): Promise<void> {
+    if (date !== this.state.date) {
+      this.cancelConsume();
+      this.setState({ date, plans: [], notice: null });
+    }
+    this.loadVersion += 1;
+    await this.executeTask("load", async () => {
+      let version: number;
+      do {
+        version = this.loadVersion;
+        const response = await this.deps.api["planned-entries"].$get(
+          { query: { date: this.state.date } },
+          { init: { signal: this.signal } },
+        );
+        if (version !== this.loadVersion) {
+          continue;
+        }
+        if (response.status !== 200) {
+          return requireApiSuccess(response);
+        }
+        const { plans } = await response.json();
+        if (version === this.loadVersion) {
+          this.setState({ plans });
+        }
+      } while (version !== this.loadVersion && !this.signal.aborted);
+    });
+  }
+
+  planSaved({ savedEntryIds }: { savedEntryIds: string[] }): Promise<void> {
+    const [only] = savedEntryIds;
+    return this.create({
+      source: { savedEntryIds },
+      sourceId: savedEntryIds.length === 1 ? only : undefined,
+    });
+  }
+
+  /** Plan a copy of an eaten entry for the day in view, or for `date`. */
+  async planFromEntry({
+    entryId,
+    date,
+  }: {
+    entryId: string;
+    date?: string;
+  }): Promise<void> {
+    await this.create({ source: { mealId: entryId }, date, sourceId: entryId });
+    if (date !== undefined && this.state.actState === "success") {
+      this.setState({ notice: "Planned a copy for today." });
+    }
+  }
+
+  planNew({ entry }: Extract<PlanSource, { entry: unknown }>): Promise<void> {
+    return this.create({ source: { entry } });
+  }
+
+  /**
+   * Plan the values of the form for a new entry, and return true when the plan
+   * is saved. A plan has no time and no photo, so the time is not read.
+   */
+  async planFromForm({ values }: { values: NewEntryValues }): Promise<boolean> {
+    await this.act(async () => {
+      if (values.photo) {
+        throw new Error("A planned entry cannot have a photo.");
+      }
+      const { caption, mealType, items } = newEntryBody({
+        values,
+        consumedAt: this.deps.services.clock.now(),
+      });
+      return this.post({ source: { entry: { caption, mealType, items } } });
+    });
+    return this.state.actState === "success";
+  }
+
+  private create({
+    source,
+    date,
+    sourceId,
+  }: {
+    source: PlanSource;
+    date?: string | undefined;
+    sourceId?: string | undefined;
+  }): Promise<void> {
+    return this.act(
+      () => this.post({ source, date }),
+      sourceId === undefined ? null : { kind: "plan", sourceId },
+    );
+  }
+
+  private post({
+    source,
+    date = this.state.date,
+  }: {
+    source: PlanSource;
+    date?: string | undefined;
+  }) {
+    return this.deps.api["planned-entries"].$post(
+      {
+        json: {
+          ...source,
+          date,
+          timezone: this.deps.services.clock.timeZone(),
+        },
+      },
+      { init: { signal: this.signal } },
+    );
+  }
+
+  startConsume({ planId }: { planId: string }): void {
+    const plan = this.state.plans.find(({ id }) => id === planId);
+    if (!plan || this.state.consumeState === "running") {
+      return;
+    }
+    const { clock } = this.deps.services;
+    const now = clock.now();
+    const timeZone = clock.timeZone();
+    this.setState({
+      consumingPlanId: planId,
+      consumeTime:
+        plan.date === zonedCalendar(timeZone).dateKey(now)
+          ? clockTime(now, timeZone)
+          : "",
+      consumeState: "pristine",
+      consumeError: null,
+      consumeFieldErrors: null,
+    });
+  }
+
+  setConsumeTime({ time }: { time: string }): void {
+    if (this.state.consumeState !== "running") {
+      this.setState({ consumeTime: time, consumeFieldErrors: null });
+    }
+  }
+
+  cancelConsume(): void {
+    this.setState({
+      consumingPlanId: null,
+      consumeTime: "",
+      consumeError: null,
+      consumeFieldErrors: null,
+    });
+  }
+
+  async confirmConsume(): Promise<void> {
+    const plan = this.state.plans.find(
+      ({ id }) => id === this.state.consumingPlanId,
+    );
+    if (!plan) {
+      return;
+    }
+    await this.executeTask("consume", async () => {
+      const { clock } = this.deps.services;
+      const timezone = clock.timeZone();
+      const calendar = zonedCalendar(timezone);
+      const time = this.state.consumeTime;
+      const consumedAt = time
+        ? zonedTimestamp({ date: plan.date, time, timeZone: timezone })
+        : undefined;
+      if (
+        consumedAt === null ||
+        (!time && plan.date !== calendar.dateKey(clock.now()))
+      ) {
+        const message = time
+          ? "Enter a valid time."
+          : "Enter the time you ate the meal.";
+        throw new ApiRequestError({
+          status: 400,
+          message,
+          issues: [{ path: "consumeTime", message }],
+        });
+      }
+      const response = await this.deps.api["planned-entries"][
+        ":id"
+      ].consume.$post(
+        {
+          param: { id: encodeApiParam(plan.id) },
+          json: { revision: plan.revision, timezone, consumedAt },
+        },
+        { init: { signal: this.signal } },
+      );
+      if (response.status !== 201) {
+        return requireApiSuccess(response);
+      }
+      const { entry } = await response.json();
+      this.cancelConsume();
+      await this.load({ date: this.state.date });
+      this.events.emitDetached({
+        type: "entriesChanged",
+        message: "Planned entry logged.",
+        date: calendar.dateKey(entry.consumedAt),
+      });
+    });
+  }
+
+  async moveToToday({ planId }: { planId: string }): Promise<void> {
+    const plan = this.state.plans.find(({ id }) => id === planId);
+    if (!plan) {
+      return;
+    }
+    const { clock } = this.deps.services;
+    const timezone = clock.timeZone();
+    const date = zonedCalendar(timezone).dateKey(clock.now());
+    await this.act(
+      async () =>
+        this.deps.api["planned-entries"][":id"].$patch(
+          {
+            param: { id: encodeApiParam(plan.id) },
+            json: { revision: plan.revision, timezone, date },
+          },
+          { init: { signal: this.signal } },
+        ),
+      { kind: "move", planId },
+    );
+  }
+
+  async remove({ planId }: { planId: string }): Promise<void> {
+    await this.act(
+      async () => {
+        const response = await this.deps.api["planned-entries"][":id"].$delete(
+          { param: { id: encodeApiParam(planId) } },
+          { init: { signal: this.signal } },
+        );
+        if (response.ok && this.state.consumingPlanId === planId) {
+          this.cancelConsume();
+        }
+        return response;
+      },
+      { kind: "delete", planId },
+    );
+  }
+
+  private async act(
+    request: () => Promise<Response>,
+    runningAction: PlannedEntriesState["runningAction"] = null,
+  ): Promise<void> {
+    this.setState({ notice: null, runningAction });
+    await this.executeTask("act", async () => {
+      await requireApiSuccess(await request());
+      await this.load({ date: this.state.date });
+    });
+    this.setState({ runningAction: null });
+  }
+
+  projectedTotals({
+    eatenCalories,
+    eatenProteinG,
+  }: {
+    eatenCalories: number;
+    eatenProteinG: number;
+  }) {
+    const plannedCalories = this.state.plans.reduce(
+      (sum, plan) => sum + plan.totalCalories,
+      0,
+    );
+    const plannedProteinG = this.state.plans.reduce(
+      (sum, plan) => sum + plan.totalProteinG,
+      0,
+    );
+    return {
+      plannedCalories,
+      plannedProteinG,
+      projectedCalories: eatenCalories + plannedCalories,
+      projectedProteinG: eatenProteinG + plannedProteinG,
+    };
+  }
+}

@@ -14,10 +14,13 @@ import { useDashboard } from "./dashboard-context.js";
 
 function MetricRing({
   percent,
+  plannedPercent = percent,
   label,
   className,
 }: {
   percent: number;
+  /** The percent with the planned entries added. Higher than `percent` when plans exist. */
+  plannedPercent?: number;
   label: string;
   className: string;
 }) {
@@ -30,6 +33,17 @@ function MetricRing({
     >
       <svg viewBox="0 0 36 36" aria-hidden="true">
         <circle className="metric-ring-track" cx="18" cy="18" r="15.5" />
+        {plannedPercent > percent && (
+          <circle
+            className="metric-ring-planned"
+            cx="18"
+            cy="18"
+            r="15.5"
+            pathLength={100}
+            strokeDasharray={`${plannedPercent - percent} 100`}
+            strokeDashoffset={-percent}
+          />
+        )}
         {percent > 0 && (
           <circle
             className="metric-ring-value"
@@ -111,7 +125,7 @@ function WeightCard() {
 
 /** The calories and the protein of the day in view, and the weight with the maintenance estimate. */
 export function SummaryGrid() {
-  const { dashboard, audience } = useDashboard();
+  const { dashboard, planned, audience } = useDashboard();
   const navigate = useNavigate();
   const { state } = dashboard;
   const totals = dayTotals(state.entries);
@@ -122,6 +136,22 @@ export function SummaryGrid() {
   const weightDate = state.proteinGoal?.weightDate ?? null;
   const remainingProtein =
     proteinGoal === null ? 0 : proteinGoal - totals.protein;
+  const projection = planned.logic.projectedTotals({
+    eatenCalories: totals.calories,
+    eatenProteinG: totals.protein,
+  });
+  const hasPlans = audience === "owner" && planned.state.plans.length > 0;
+  const projectedCaloriePercent = hasPlans
+    ? calculateTargetPercent(projection.projectedCalories, calorieGoal)
+    : caloriePercent;
+  const proteinPercent = calculateTargetPercent(
+    totals.protein,
+    proteinGoal ?? 0,
+  );
+  const projectedProteinPercent =
+    hasPlans && proteinGoal !== null
+      ? calculateTargetPercent(projection.projectedProteinG, proteinGoal)
+      : proteinPercent;
   return (
     <section
       className="summary-grid"
@@ -136,14 +166,15 @@ export function SummaryGrid() {
           </p>
           <p className={cx("metric-subtitle", remainingCalories < 0 && "over")}>
             {remainingCalories >= 0
-              ? `${formatKcal(Math.round(remainingCalories))} kcal left today`
+              ? `${formatKcal(Math.round(remainingCalories))} kcal left${state.selectedDate === state.today ? " today" : ""}`
               : `${formatKcal(Math.round(Math.abs(remainingCalories)))} kcal over target`}
           </p>
         </div>
         <MetricRing
           className={cx("calorie-ring", remainingCalories < 0 && "is-over")}
           percent={caloriePercent}
-          label={`${caloriePercent} percent of calorie target`}
+          plannedPercent={projectedCaloriePercent}
+          label={`${caloriePercent} percent of calorie target${hasPlans ? `, ${projectedCaloriePercent} percent with planned entries` : ""}`}
         />
       </article>
 
@@ -195,14 +226,21 @@ export function SummaryGrid() {
             </div>
             <MetricRing
               className="protein-ring"
-              percent={calculateTargetPercent(totals.protein, proteinGoal)}
-              label={`${calculateTargetPercent(totals.protein, proteinGoal)} percent of protein target`}
+              percent={proteinPercent}
+              plannedPercent={projectedProteinPercent}
+              label={`${proteinPercent} percent of protein target${hasPlans ? `, ${projectedProteinPercent} percent with planned entries` : ""}`}
             />
           </>
         )}
       </article>
 
       <WeightCard />
+
+      {hasPlans && (
+        <p className="planned-projection">
+          {`Planned +${formatKcal(Math.round(projection.plannedCalories))} kcal · +${formatNumber(Math.round(projection.plannedProteinG))} g protein · Projected ${formatKcal(Math.round(projection.projectedCalories))} of ${formatKcal(Math.round(calorieGoal))} kcal, ${formatNumber(Math.round(projection.projectedProteinG))}${proteinGoal === null ? "" : ` of ${formatNumber(Math.round(proteinGoal))}`} g protein`}
+        </p>
+      )}
     </section>
   );
 }

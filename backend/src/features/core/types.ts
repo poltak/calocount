@@ -1,3 +1,4 @@
+import type { PlannedEntriesLogic } from "../entries/logic/planned-entries-logic.js";
 import type { LoggerServiceInterface } from "@app/common/features/core/services/types";
 import type { AuthConnectionsLogic } from "../auth/logic/auth-connections-logic.js";
 import type { AuthOAuthLogic } from "../auth/logic/auth-oauth-logic.js";
@@ -66,6 +67,7 @@ export interface BackendLogic {
   entryReads: EntryReadsLogic;
   health: HealthLogic;
   photoCleanup: PhotoCleanupLogic;
+  plannedEntries: PlannedEntriesLogic;
   savedEntries: SavedEntriesLogic;
   settings: SettingsLogic;
   weights: WeightsLogic;

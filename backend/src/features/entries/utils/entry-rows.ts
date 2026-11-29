@@ -209,7 +209,9 @@ export function snapshotOf({ meal, items }: MealWithItems): EntrySnapshot {
 }
 
 /** The snapshot of a saved entry, or `null` when the stored text is damaged. */
-export function readSnapshot(row: SavedEntryRow): EntrySnapshot | null {
+export function readSnapshot(
+  row: Pick<SavedEntryRow, "snapshotJson">,
+): EntrySnapshot | null {
   const value = parseJson(row.snapshotJson, null) as EntrySnapshot | null;
   return value && typeof value === "object" && Array.isArray(value.items)
     ? value
@@ -239,12 +241,8 @@ export function serialiseEntry({ meal, items }: MealWithItems) {
   };
 }
 
-/** A saved entry as the API sends it, with the totals worked out from its items. */
-export function serialiseSavedEntry(
-  row: SavedEntryRow,
-  snapshot: EntrySnapshot,
-) {
-  const totals = snapshot.items.reduce(
+export function snapshotTotals(items: EntryItemInput[]) {
+  return items.reduce(
     (sum, item) => ({
       calories: sum.calories + Math.max(0, finiteNumber(item.calories)),
       proteinG: sum.proteinG + Math.max(0, finiteNumber(item.proteinG)),
@@ -253,6 +251,14 @@ export function serialiseSavedEntry(
     }),
     { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 },
   );
+}
+
+/** A saved entry as the API sends it, with the totals worked out from its items. */
+export function serialiseSavedEntry(
+  row: SavedEntryRow,
+  snapshot: EntrySnapshot,
+) {
+  const totals = snapshotTotals(snapshot.items);
   return {
     id: row.id,
     sourceEntryId: row.sourceMealId,

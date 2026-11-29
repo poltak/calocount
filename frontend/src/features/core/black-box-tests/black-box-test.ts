@@ -6,6 +6,7 @@
 import {
   expect,
   type Browser,
+  type BrowserContext,
   type CDPSession,
   type Page,
 } from "@playwright/test";
@@ -50,6 +51,15 @@ interface BlackBoxFixtures {
    * it on the page as that browser does.
    */
   returnToTab: (page: Page) => Promise<void>;
+  /**
+   * The owner opens the same session in a window whose clock is in another
+   * timezone, as after a flight over the date line. The browser keeps one
+   * timezone for a window and the page's calendar day comes from it, so no
+   * step on the page moves the day. This control gives a page with the
+   * session of `page` in the timezone `timezoneId`, and closes it after the
+   * test.
+   */
+  pageInTimeZone: (input: { page: Page; timezoneId: string }) => Promise<Page>;
 }
 
 /**
@@ -135,6 +145,21 @@ export const test = base.extend<BlackBoxOptions & BlackBoxFixtures>({
         globalThis.document.dispatchEvent(new Event("visibilitychange"));
       });
     });
+  },
+  pageInTimeZone: async ({ browser, baseURL }, provide) => {
+    const contexts: BrowserContext[] = [];
+    await provide(async ({ page, timezoneId }) => {
+      const context = await browser.newContext({
+        ...(baseURL === undefined ? {} : { baseURL }),
+        timezoneId,
+        storageState: await page.context().storageState(),
+      });
+      contexts.push(context);
+      return context.newPage();
+    });
+    for (const context of contexts) {
+      await context.close();
+    }
   },
   page: async (
     { page, browser, baseURL, authenticated, passkeyDevice },

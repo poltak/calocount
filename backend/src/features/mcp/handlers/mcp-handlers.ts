@@ -16,7 +16,13 @@ const MAX_BODY_BYTES = 1_000_000;
 interface McpHandlerProps {
   logic: Pick<
     BackendLogic,
-    "authOAuthToken" | "entries" | "entryReads" | "settings" | "weights"
+    | "authOAuthToken"
+    | "entries"
+    | "entryReads"
+    | "plannedEntries"
+    | "savedEntries"
+    | "settings"
+    | "weights"
   >;
   services: Pick<BackendServices, "logger">;
   config: Pick<AppConfig, "blackBox">;

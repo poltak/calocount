@@ -148,6 +148,23 @@ export function parseRequestId(value: unknown): string {
   return requestId.toLowerCase();
 }
 
+/** The name, macros and nutrients of one meal. A plan takes the same values. */
+export function parseMealValues(body: JsonObject) {
+  const name = requiredString(body, "name");
+  if (name.length > MAX_NAME_LENGTH) {
+    invalidField("name", `must be at most ${MAX_NAME_LENGTH} characters`);
+  }
+  const nutrients = parseNutrients(body);
+  return {
+    name,
+    kcal: requiredNumber(body, "kcal", MAX_KCAL),
+    protein: requiredNumber(body, "protein", MAX_MACRO),
+    carbs: requiredNumber(body, "carbs", MAX_MACRO),
+    fat: requiredNumber(body, "fat", MAX_MACRO),
+    ...(nutrients === undefined ? {} : { nutrients }),
+  };
+}
+
 function parseMeal({
   body,
   photo,
@@ -164,10 +181,6 @@ function parseMeal({
     );
   }
   const requestId = parseRequestId(body["request_id"]);
-  const name = requiredString(body, "name");
-  if (name.length > MAX_NAME_LENGTH) {
-    invalidField("name", `must be at most ${MAX_NAME_LENGTH} characters`);
-  }
   if (!("eaten_at" in body)) {
     throw new McpToolError("missing_field", "eaten_at is required.");
   }
@@ -178,17 +191,11 @@ function parseMeal({
       "must be a strict ISO-8601 datetime with a timezone",
     );
   }
-  const nutrients = parseNutrients(body);
   return {
     requestId,
-    name,
-    kcal: requiredNumber(body, "kcal", MAX_KCAL),
-    protein: requiredNumber(body, "protein", MAX_MACRO),
-    carbs: requiredNumber(body, "carbs", MAX_MACRO),
-    fat: requiredNumber(body, "fat", MAX_MACRO),
+    ...parseMealValues(body),
     consumedAt: parseIsoDatetime(eatenAt),
     ...(photo ? { photo: photoRefOf({ photo, allowLocalHttp }) } : {}),
-    ...(nutrients === undefined ? {} : { nutrients }),
   };
 }
 
