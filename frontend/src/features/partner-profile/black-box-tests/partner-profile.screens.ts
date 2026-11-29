@@ -1,0 +1,26 @@
+import { test } from "../../core/black-box-tests/black-box-test.js";
+import { captureScreens } from "../../core/tests/browser/screens.js";
+import { TodayPageObject } from "../../entries/black-box-tests/today-page-object.js";
+import { SettingsPageObject } from "../../settings/black-box-tests/settings-page-object.js";
+import { ProfileSwitchPageObject } from "./profile-switch-page-object.js";
+
+test("partner log", async ({ page }) => {
+  const today = new TodayPageObject(page);
+  const settings = new SettingsPageObject(page);
+  await today.goto();
+  await settings.open();
+  await settings.field("Keep a second log for a partner").check();
+  await settings.save();
+  // Only the page can add rows to the partner log, so the screen adds them there.
+  await new ProfileSwitchPageObject(page).openPartner();
+  await today.addEntry({
+    name: "Partner lunch with a very long name that keeps going",
+    calories: 650,
+    protein: 45,
+  });
+  await today.addEntry({ name: "Greek yogurt", calories: 180, protein: 20 });
+  await today.addEntry({ name: "Oat bowl with berries", calories: 420 });
+  await captureScreens(page, [
+    { route: "/owner/partner", url: "/owner/partner", contentRoot: "#root" },
+  ]);
+});
