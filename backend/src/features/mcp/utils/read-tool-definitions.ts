@@ -147,7 +147,7 @@ export const GET_NUTRITION_HISTORY_TOOL = {
 export const GET_NUTRITION_SUMMARY_TOOL = {
   name: "get_nutrition_summary",
   title: "Summarize Calocount nutrition",
-  description: `Summarize completed meal totals by day for an inclusive date range of up to ${MAX_NUTRITION_RANGE_DAYS} days. Dates are days in the account's saved timezone, returned as timezone. Each nutrient includes recorded amount and coverage counts. currentTargets are the current settings; goalChanges lists the recorded calorie and protein goal changes.`,
+  description: `Summarize completed meal totals by day for an inclusive date range of up to ${MAX_NUTRITION_RANGE_DAYS} days. Dates are days in the account's saved timezone, returned as timezone. Each nutrient includes recorded amount and coverage counts. currentTargets are the current settings, and currentTargets.protein.grams is the protein goal for today (in gramsPerKg mode, gramsPerKg times the latest weight, with that weight and its date). goalChanges lists the recorded calorie and protein goal changes; a goal change in gramsPerKg mode has null grams.`,
   inputSchema: {
     type: "object",
     properties: {
@@ -223,10 +223,30 @@ export const GET_NUTRITION_SUMMARY_TOOL = {
                 type: "object",
                 properties: {
                   mode: { type: "string", enum: [...PROTEIN_GOAL_MODES] },
-                  grams: nullableNumberSchema,
+                  grams: {
+                    ...nullableNumberSchema,
+                    description:
+                      "The protein goal for today in grams. In gramsPerKg mode it is gramsPerKg times the latest weight on or before today, and null when there is no weight.",
+                  },
                   gramsPerKg: nullableNumberSchema,
+                  weightKg: {
+                    ...nullableNumberSchema,
+                    description:
+                      "The weight that sets grams in gramsPerKg mode. Null in grams mode.",
+                  },
+                  weightDate: {
+                    type: ["string", "null"],
+                    format: "date",
+                    description: "The date of weightKg.",
+                  },
                 },
-                required: ["mode", "grams", "gramsPerKg"],
+                required: [
+                  "mode",
+                  "grams",
+                  "gramsPerKg",
+                  "weightKg",
+                  "weightDate",
+                ],
                 additionalProperties: false,
               },
               nutrients: {
