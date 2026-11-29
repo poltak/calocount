@@ -91,12 +91,15 @@ The package has these parts:
 
 - `plugins/calocount-meal-tracker/plugin.json`: the portable manifest. `extensions.com.openai.apps` points to `./.app.json`.
 - `plugins/calocount-meal-tracker/skills/meal-tracking/SKILL.md`: the skill.
+- `plugins/calocount-meal-tracker/assets/`: the Calocount icon, which `interface.logo` and `interface.composerIcon` in `plugin.json` name. They are copies of `frontend/public/icon-512.png` and `frontend/public/favicon.svg`.
 - `plugins/calocount-meal-tracker/.app.json`: maps the plugin to the registered MCP app of your instance. Git ignores this file, because each instance has its own app ID. Copy `.app.example.json` to `.app.json` and replace the ID.
 - `.agents/plugins/marketplace.json`: the local marketplace entry for the package.
 
 To install it:
 
-1. In [ChatGPT Plugins](https://chatgpt.com/plugins), open your Calocount app. Copy the `plugin_asdk_app_...` ID from the browser URL into `.app.json`.
+1. In [ChatGPT Plugins](https://chatgpt.com/plugins), open your Calocount app. The browser URL holds an ID that starts with `plugin_asdk_app_`. Put it in `.app.json` without the `plugin_` prefix, so that it starts with `asdk_app_`. ChatGPT refuses an ID with the prefix.
+To install it from a ZIP instead, make a ZIP of the folder after step 1 (`cd plugins && zip -r calocount-meal-tracker.zip calocount-meal-tracker`), and upload the ZIP in ChatGPT Plugins with **New Plugin**. To update it later, increase `version` in `plugin.json` and upload the new ZIP.
+
 2. Make the marketplace available to the ChatGPT desktop app. Use the repository entry in `.agents/plugins/marketplace.json`, or add the same entry to `~/.agents/plugins/marketplace.json`. The `path` is relative to the marketplace root and must stay inside it ([Build plugins](https://developers.openai.com/plugins/build/plugins)).
 3. Restart the ChatGPT desktop app, and install `calocount-meal-tracker` from the Plugins Directory.
 4. Start a new standard Chat on the web. Select Calocount and ask it to log a meal. Confirm that the reply and the `add_meals` call include detailed nutrients, not only calories and macros.

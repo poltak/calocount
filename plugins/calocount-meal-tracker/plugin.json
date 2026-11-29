@@ -1,11 +1,21 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "calocount-meal-tracker",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Read logged nutrition history and summaries, estimate meal nutrition, plan meals, and log meals to Calocount.",
   "extensions": {
     "com.openai": {
-      "apps": "./.app.json"
+      "apps": "./.app.json",
+      "interface": {
+        "displayName": "Calocount",
+        "shortDescription": "Log, plan and review meals",
+        "longDescription": "Estimate the nutrition of a meal, log what you ate, plan meals for today or tomorrow, and read your nutrition history and weight in Calocount.",
+        "developerName": "Calocount",
+        "category": "Productivity",
+        "capabilities": [],
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/logo.png"
+      }
     }
   }
 }
