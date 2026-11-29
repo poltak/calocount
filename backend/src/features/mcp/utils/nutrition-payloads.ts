@@ -85,14 +85,19 @@ export function historyPayload({
   };
 }
 
-function proteinGoalOf(values: {
+/**
+ * The stored gram value of a goal per kilogram is stale, because the app does
+ * not use it. So a goal change in that mode carries no grams.
+ */
+function proteinGoalChangeOf(values: {
   proteinGoalMode: string | null;
   dailyProteinTargetG: number | null;
   dailyProteinTargetPerKg: number | null;
 }) {
+  const mode = normaliseProteinGoalMode(values.proteinGoalMode);
   return {
-    mode: normaliseProteinGoalMode(values.proteinGoalMode),
-    grams: values.dailyProteinTargetG,
+    mode,
+    grams: mode === "gramsPerKg" ? null : values.dailyProteinTargetG,
     gramsPerKg: values.dailyProteinTargetPerKg,
   };
 }
@@ -104,12 +109,19 @@ export function summaryPayload<Day>({
   days,
   settings,
   goalChanges,
+  proteinToday,
 }: {
   range: NutritionDateRange;
   timeZone: string;
   days: Day[];
   settings: SettingsRow | undefined;
   goalChanges: GoalChangeRow[];
+  /** The goal that the app uses today, when the mode is a goal per kilogram. */
+  proteinToday: {
+    targetG: number | null;
+    weightKg: number | null;
+    weightDate: string | null;
+  } | null;
 }) {
   const calendar = zonedCalendar(timeZone);
   return {
@@ -120,11 +132,18 @@ export function summaryPayload<Day>({
     currentTargets: {
       scope: "current_settings_only" as const,
       caloriesKcal: settings?.dailyCalorieTarget ?? null,
-      protein: proteinGoalOf({
-        proteinGoalMode: settings?.proteinGoalMode ?? null,
-        dailyProteinTargetG: settings?.dailyProteinTargetG ?? null,
-        dailyProteinTargetPerKg: settings?.dailyProteinTargetPerKg ?? null,
-      }),
+      protein: {
+        ...proteinGoalChangeOf({
+          proteinGoalMode: settings?.proteinGoalMode ?? null,
+          dailyProteinTargetG: settings?.dailyProteinTargetG ?? null,
+          dailyProteinTargetPerKg: settings?.dailyProteinTargetPerKg ?? null,
+        }),
+        grams: proteinToday
+          ? proteinToday.targetG
+          : (settings?.dailyProteinTargetG ?? null),
+        weightKg: proteinToday?.weightKg ?? null,
+        weightDate: proteinToday?.weightDate ?? null,
+      },
       nutrients: resolveNutrientGoals(
         parseNutrientGoalOverridesJson(settings?.nutrientTargetsJson),
       ),
@@ -133,7 +152,7 @@ export function summaryPayload<Day>({
       date: calendar.dateKey(change.changedAt),
       changedAt: new Date(change.changedAt).toISOString(),
       caloriesKcal: change.dailyCalorieTarget,
-      protein: proteinGoalOf(change),
+      protein: proteinGoalChangeOf(change),
     })),
   };
 }
