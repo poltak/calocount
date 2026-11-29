@@ -82,9 +82,14 @@ describe("DashboardLogic public read tests", () => {
     const { logic } = await setupTest({
       seed: async (application) => {
         await saveSettings(application, { timezone: "Asia/Tokyo" });
+        // Today in Tokyo, which is a day after today in UTC from 15:00 UTC.
+        const tokyoMidnight =
+          Math.floor(
+            (application.backend.services.clock.now() + 9 * HOUR_MS) / DAY_MS,
+          ) * DAY_MS;
         await seedEntry(application, {
           name: "Pho",
-          consumedAt: startOfToday(application) + 12 * HOUR_MS,
+          consumedAt: tokyoMidnight + 12 * HOUR_MS,
         });
       },
     });

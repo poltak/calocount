@@ -4,7 +4,8 @@ import {
   type FullApplication,
   type LogicTestParams,
 } from "../../core/tests/full-application.js";
-import { dateAgo, patchSettings, today } from "./insight-test-helpers.js";
+import { shiftDateKey } from "@app/common/features/core/utils/logical-date";
+import { patchSettings } from "./insight-test-helpers.js";
 import { InsightsLogic } from "./insights-logic.js";
 
 /** Log an entry whose fiber has an origin, as the owner's form does. */
@@ -26,6 +27,13 @@ async function seedFiber({ frontend }: Pick<FullApplication, "frontend">) {
   if (response.status !== 201) {
     throw new Error(`The seed entry was refused: ${response.status}`);
   }
+}
+
+/** Today in Tokyo, which is a day after today in UTC from 15:00 UTC. */
+function tokyoToday({ backend }: Pick<FullApplication, "backend">): string {
+  return new Date(backend.services.clock.now() + 9 * 3_600_000)
+    .toISOString()
+    .slice(0, 10);
 }
 
 /** The insights of a visitor, on a database that `seed` fills first. */
@@ -61,13 +69,15 @@ describe("InsightsLogic public read tests", () => {
 
     expect(logic.state.loadState).toEqual("success");
     expect(logic.state.loaded).toEqual(true);
-    expect(logic.state.today).toEqual(today(app));
+    expect(logic.state.today).toEqual(tokyoToday(app));
     expect(logic.state.entries).toHaveLength(1);
     expect(logic.state.days.at(-1)).toMatchObject({
-      date: today(app),
+      date: tokyoToday(app),
       mealCount: 1,
     });
-    expect(logic.state.days[0]?.date).toEqual(dateAgo(app, 30));
+    expect(logic.state.days[0]?.date).toEqual(
+      shiftDateKey(tokyoToday(app), -30),
+    );
   });
 
   it("should leave out where each amount came from", async () => {
