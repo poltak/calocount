@@ -37,3 +37,9 @@ condition by real means, and to record the control. Calocount's fixture in
   has no control of the visibility, so no real switch fires the
   `visibilitychange` that a person's browser fires. The control fires that
   event on the page.
+- `pageInTimeZone({ page, timezoneId })`: the owner opens the same session in
+  a window whose clock is in another timezone, as after a flight over the date
+  line. A browser keeps one timezone for a window, and the calendar day of the
+  page comes from it, so no step on the page moves the day. The control opens
+  a second browser context with the session of `page` and the given
+  timezone, and closes it after the test.
