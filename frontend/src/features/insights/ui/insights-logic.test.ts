@@ -1,4 +1,5 @@
 import { EventEmitter } from "@app/common/features/core/events/event-emitter";
+import { shiftDateKey } from "@app/common/features/core/utils/logical-date";
 import { describe, expect, it, vi } from "vitest";
 import {
   setupLogicTest,
@@ -113,8 +114,15 @@ describe("InsightsLogic read tests", () => {
     const { logic } = await setupTest({
       seed: async (application) => {
         application.frontend.services.clock.useTimeZone("Asia/Ho_Chi_Minh");
-        // 18:30 UTC of the day before yesterday is 01:30 of yesterday in Vietnam.
-        const date = dateAgo(application, 2);
+        // 18:30 UTC of the day before yesterday is 01:30 of yesterday in
+        // Vietnam. The days count from today in Vietnam, which is a day after
+        // today in UTC from 17:00 UTC.
+        const vietnamToday = new Date(
+          application.backend.services.clock.now() + 7 * 3_600_000,
+        )
+          .toISOString()
+          .slice(0, 10);
+        const date = shiftDateKey(vietnamToday, -2);
         await application.frontend.api.meals.$post({
           json: {
             consumedAt: Date.parse(`${date}T18:30:00Z`),
