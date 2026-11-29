@@ -1,10 +1,11 @@
 import { shiftDateKey } from "@app/common/features/core/utils/logical-date";
+import { calorieTargetsOfDays } from "@app/common/features/goals/utils/daily-targets";
 import type { BackendLogic } from "../../core/types.js";
 import { proteinGoalOfDay, proteinTargetsOfDays } from "./protein-goal.js";
 
 export type DashboardReadLogic = Pick<
   BackendLogic,
-  "entryReads" | "settings" | "weights"
+  "cheatDays" | "entryReads" | "settings" | "weights"
 >;
 
 interface DashboardReadProps {
@@ -14,17 +15,18 @@ interface DashboardReadProps {
   timeZone: string | undefined;
 }
 
-/** The entries of one day, the weight of the day, and the protein goal of the day. */
+/** The entries of one day, the weight of the day, and the protein and calorie goals of the day. */
 export async function readDayOf({
   logic,
   ownerKey,
   timeZone,
   date,
 }: DashboardReadProps & { date: string }) {
-  const [day, weight, goals] = await Promise.all([
+  const [day, weight, goals, [cheatDay]] = await Promise.all([
     logic.entryReads.day({ ownerKey, date, timeZone }),
     logic.weights.day({ ownerKey, date }),
     logic.settings.dailyGoals({ ownerKey }),
+    logic.cheatDays.range({ ownerKey, from: date, to: date }),
   ]);
   const proteinGoal = await proteinGoalOfDay({
     logic,
@@ -39,6 +41,10 @@ export async function readDayOf({
     entries: day.entries,
     weight,
     proteinGoal,
+    calorieGoal: {
+      targetKcal: cheatDay?.dailyCalorieTarget ?? goals.calories,
+      cheatDay: cheatDay !== undefined,
+    },
   };
 }
 
@@ -86,6 +92,8 @@ export async function readSummary({
     todayProtein,
     historyDays,
     historyWeights,
+    cheatDays,
+    latestCheatDayTarget,
   ] = await Promise.all([
     logic.weights.range({
       ownerKey,
@@ -106,7 +114,17 @@ export async function readSummary({
       timeZone,
     }),
     logic.weights.range({ ownerKey, from: historyFrom, to: summary.date }),
+    // The 7 recent days are the last of the 30 trend days.
+    logic.cheatDays.range({
+      ownerKey,
+      from: firstTrendDate,
+      to: summary.date,
+    }),
+    logic.cheatDays.latestTarget({ ownerKey }),
   ]);
+  const calorieTargetsOf = (dates: readonly string[]) =>
+    calorieTargetsOfDays({ dates, dailyGoal: goals.calories, cheatDays });
+  const calorieTargets = calorieTargetsOf(summary.days.map((day) => day.date));
   return {
     date: summary.date,
     timezone: summary.timeZone,
@@ -116,12 +134,18 @@ export async function readSummary({
       nutrients: goals.nutrients,
     },
     days: summary.days,
+    calorieTargets,
+    cheatDayCount: calorieTargets.filter(({ cheatDay }) => cheatDay).length,
+    latestCheatDayTarget,
     averageCalories: summary.averageCalories,
     recentWeights: trendWeights.filter(
       (weight) => weight.logicalDate >= firstDate,
     ),
     trend: {
       days: summary.trendDays,
+      calorieTargets: calorieTargetsOf(
+        summary.trendDays.map((day) => day.date),
+      ),
       weights: trendWeights,
       proteinTargets: proteinTargetsOfDays({
         dates: summary.trendDays.map((day) => day.date),

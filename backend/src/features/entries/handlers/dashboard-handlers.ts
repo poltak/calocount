@@ -44,6 +44,7 @@ export function createDashboardHandlers({ logic }: DashboardHandlerProps) {
             meals: read.entries.map(serialiseEntry),
             weight: read.weight ?? null,
             proteinGoal: read.proteinGoal,
+            calorieGoal: read.calorieGoal,
           },
           200,
         );
@@ -72,6 +73,9 @@ export function createDashboardHandlers({ logic }: DashboardHandlerProps) {
             partnerProfileEnabled,
             targets: read.targets,
             days: read.days,
+            calorieTargets: read.calorieTargets,
+            cheatDayCount: read.cheatDayCount,
+            latestCheatDayTarget: read.latestCheatDayTarget,
             averageCalories: read.averageCalories,
             recentWeights: read.recentWeights,
             trend: read.trend,

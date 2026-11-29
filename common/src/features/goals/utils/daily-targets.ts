@@ -1,6 +1,8 @@
 /** What the dashboard shows for an owner who set no goal yet. */
 export const DEFAULT_CALORIE_TARGET = 2400;
 export const DEFAULT_PROTEIN_TARGET_G = 160;
+/** The highest daily calorie target that the app accepts, for the goal and for a cheat day. */
+export const CALORIE_TARGET_MAX = 100_000;
 
 export const PROTEIN_GOAL_MODES = ["grams", "gramsPerKg"] as const;
 export type ProteinGoalMode = (typeof PROTEIN_GOAL_MODES)[number];
@@ -71,4 +73,38 @@ export function proteinGoalForDay({
     weightKg: usable?.weightKg ?? null,
     weightDate: usable?.logicalDate ?? null,
   };
+}
+
+export interface DayCalorieTarget {
+  date: string;
+  targetKcal: number;
+  cheatDay: boolean;
+}
+
+/**
+ * The calorie target of each date, in the order of `dates`. A cheat day has
+ * its own target, and every other date has the daily goal. The Logic classes
+ * of settings and cheat days do not know each other, so the handler joins them
+ * here.
+ */
+export function calorieTargetsOfDays({
+  dates,
+  dailyGoal,
+  cheatDays,
+}: {
+  dates: readonly string[];
+  dailyGoal: number;
+  cheatDays: readonly { date: string; dailyCalorieTarget: number }[];
+}): DayCalorieTarget[] {
+  const byDate = new Map(
+    cheatDays.map(({ date, dailyCalorieTarget }) => [date, dailyCalorieTarget]),
+  );
+  return dates.map((date) => {
+    const own = byDate.get(date);
+    return {
+      date,
+      targetKcal: own ?? dailyGoal,
+      cheatDay: own !== undefined,
+    };
+  });
 }

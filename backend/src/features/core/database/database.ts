@@ -1,5 +1,6 @@
 import { Kysely, type KyselyPlugin } from "kysely";
 import type { AuthTables } from "../../auth/storage/types.js";
+import type { CheatDaysTables } from "../../cheat-days/storage/types.js";
 import type { EntriesTables } from "../../entries/storage/types.js";
 import type { SettingsTables } from "../../settings/storage/types.js";
 import type { WeightsTables } from "../../weights/storage/types.js";
@@ -16,7 +17,12 @@ import type { AdoptedTable, BaseTable } from "./table-kinds.js";
  * project takes over the PostgreSQL files (beads issue calocount-bcx.7.1).
  */
 export interface DatabaseSchema
-  extends AuthTables, EntriesTables, SettingsTables, WeightsTables {}
+  extends
+    AuthTables,
+    CheatDaysTables,
+    EntriesTables,
+    SettingsTables,
+    WeightsTables {}
 
 /** The tables that are not in `ADOPTED_TABLES` and lack the columns of `BaseTable`. */
 type TablesWithoutStandardColumns = {

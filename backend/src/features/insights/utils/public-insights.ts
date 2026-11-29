@@ -32,6 +32,7 @@ export function publicInsightsOf(read: InsightsRead) {
     calorieTarget: read.calorieTarget,
     nutrientGoals: read.nutrientGoals,
     proteinTargets: read.proteinTargets,
+    calorieTargets: read.calorieTargets,
     referenceSettings: {
       vitaminB6UsFnbAdultUlEnabled: false as const,
       usFnbAdultUlEnabled: false as const,

@@ -1,3 +1,4 @@
+import { createCheatDayHandlers } from "../../cheat-days/handlers/cheat-day-handlers.js";
 import { createPlannedEntryHandlers } from "../../entries/handlers/planned-entry-handlers.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -59,6 +60,7 @@ function createBusinessHttpApp({ app }: ApiHttpAppProps) {
     .use("*", requireSession())
     .use("*", resolveProfile({ logic: app.logic }))
     .route("/", createDashboardHandlers({ logic: app.logic }))
+    .route("/cheat-days", createCheatDayHandlers({ logic: app.logic }))
     .route("/export", createExportHandlers({ logic: app.logic }))
     .route("/meals", createEntryHandlers({ logic: app.logic }))
     .route("/photos", createPhotoHandlers({ logic: app.logic }))

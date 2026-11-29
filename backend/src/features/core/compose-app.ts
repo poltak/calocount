@@ -1,3 +1,5 @@
+import { CheatDaysLogic } from "../cheat-days/logic/cheat-days-logic.js";
+import { CheatDaysStorage } from "../cheat-days/storage/cheat-days-storage.js";
 import { PlannedEntriesLogic } from "../entries/logic/planned-entries-logic.js";
 import { AuthConnectionsLogic } from "../auth/logic/auth-connections-logic.js";
 import { AuthOAuthLogic } from "../auth/logic/auth-oauth-logic.js";
@@ -50,6 +52,7 @@ function createStorage({
   return {
     auth: new AuthStorage({ db }),
     blackBox: new BlackBoxStorage({ db }),
+    cheatDays: new CheatDaysStorage({ db }),
     entries: new EntriesStorage({ db }),
     health: new HealthStorage({ db }),
     entriesPhotos: new PhotosStorage({ bucket: photoBucket }),
@@ -90,6 +93,7 @@ export function composeApp({
     }),
     authSession: new AuthSessionLogic({ storage, services, config }),
     blackBox: new BlackBoxLogic({ storage, services, atomic, config }),
+    cheatDays: new CheatDaysLogic({ storage, services }),
     entries: new EntriesLogic({ storage, services, atomic }),
     entryReads: new EntryReadsLogic({ storage, services }),
     health: new HealthLogic({ storage, services }),

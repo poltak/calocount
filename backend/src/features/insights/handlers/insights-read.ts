@@ -1,10 +1,13 @@
 import { shiftDateKey } from "@app/common/features/core/utils/logical-date";
-import { proteinGoalForDay } from "@app/common/features/goals/utils/daily-targets";
+import {
+  calorieTargetsOfDays,
+  proteinGoalForDay,
+} from "@app/common/features/goals/utils/daily-targets";
 import type { BackendLogic } from "../../core/types.js";
 
 export type InsightsReadLogic = Pick<
   BackendLogic,
-  "entryReads" | "settings" | "weights"
+  "cheatDays" | "entryReads" | "settings" | "weights"
 >;
 
 /**
@@ -25,29 +28,37 @@ export async function readInsights({
     ownerKey,
     timeZone,
   });
-  const [goals, settings, weights, earlierWeight] = await Promise.all([
-    logic.settings.dailyGoals({ ownerKey }),
-    logic.settings.read({ ownerKey }),
-    logic.weights.range({
-      ownerKey,
-      from: history.fromDate,
-      to: history.toDate,
-    }),
-    logic.weights.latestOnOrBefore({
-      ownerKey,
-      date: shiftDateKey(history.fromDate, -1),
-    }),
-  ]);
+  const [goals, settings, weights, earlierWeight, cheatDays] =
+    await Promise.all([
+      logic.settings.dailyGoals({ ownerKey }),
+      logic.settings.read({ ownerKey }),
+      logic.weights.range({
+        ownerKey,
+        from: history.fromDate,
+        to: history.toDate,
+      }),
+      logic.weights.latestOnOrBefore({
+        ownerKey,
+        date: shiftDateKey(history.fromDate, -1),
+      }),
+      logic.cheatDays.range({
+        ownerKey,
+        from: history.fromDate,
+        to: history.toDate,
+      }),
+    ]);
   const weightByDate = new Map(
     weights.map((weight) => [weight.logicalDate, weight]),
   );
   let latestWeight = earlierWeight;
   const proteinTargets = [];
+  const dates = [];
   for (
     let date = history.fromDate;
     date <= history.toDate;
     date = shiftDateKey(date, 1)
   ) {
+    dates.push(date);
     latestWeight = weightByDate.get(date) ?? latestWeight;
     proteinTargets.push({
       date,
@@ -72,6 +83,11 @@ export async function readInsights({
     calorieTarget: goals.calories,
     nutrientGoals: goals.nutrients,
     proteinTargets,
+    calorieTargets: calorieTargetsOfDays({
+      dates,
+      dailyGoal: goals.calories,
+      cheatDays,
+    }),
     referenceSettings: {
       vitaminB6UsFnbAdultUlEnabled:
         settings?.vitaminB6UsFnbAdultUlEnabled === 1,

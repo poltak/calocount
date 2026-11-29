@@ -1,3 +1,5 @@
+import type { CheatDaysLogic } from "../cheat-days/logic/cheat-days-logic.js";
+import type { CheatDaysStorage } from "../cheat-days/storage/cheat-days-storage.js";
 import type { PlannedEntriesLogic } from "../entries/logic/planned-entries-logic.js";
 import type { LoggerServiceInterface } from "@app/common/features/core/services/types";
 import type { AuthConnectionsLogic } from "../auth/logic/auth-connections-logic.js";
@@ -32,6 +34,7 @@ import type {
 export interface BackendStorage {
   auth: AuthStorage;
   blackBox: BlackBoxStorage;
+  cheatDays: CheatDaysStorage;
   entries: EntriesStorage;
   health: HealthStorage;
   entriesPhotos: PhotosStorage;
@@ -63,6 +66,7 @@ export interface BackendLogic {
   authPasskeyManage: AuthPasskeyManageLogic;
   authSession: AuthSessionLogic;
   blackBox: BlackBoxLogic;
+  cheatDays: CheatDaysLogic;
   entries: EntriesLogic;
   entryReads: EntryReadsLogic;
   health: HealthLogic;

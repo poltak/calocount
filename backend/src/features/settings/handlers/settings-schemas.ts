@@ -1,5 +1,6 @@
 import { isValidTimeZone } from "@app/common/features/core/utils/logical-date";
 import {
+  CALORIE_TARGET_MAX,
   PROTEIN_GOAL_MODES,
   PROTEIN_PER_KG_MAX,
   PROTEIN_PER_KG_MIN,
@@ -24,6 +25,13 @@ const nutrientTargets = z.strictObject(
   ) as Record<NutrientKey, ReturnType<typeof nutrientTarget>>,
 );
 
+// The old app stores whole calories.
+const dailyCalorieTargetValue = z
+  .number()
+  .min(0)
+  .max(CALORIE_TARGET_MAX)
+  .transform((value) => Math.round(value));
+
 export const settingsPatchSchema = z.object({
   timezone: z
     .string()
@@ -31,14 +39,7 @@ export const settingsPatchSchema = z.object({
     .max(100)
     .refine(isValidTimeZone, "Choose a valid timezone.")
     .optional(),
-  // The old app stores whole calories.
-  dailyCalorieTarget: z
-    .number()
-    .min(0)
-    .max(100_000)
-    .nullable()
-    .transform((value) => (value === null ? null : Math.round(value)))
-    .optional(),
+  dailyCalorieTarget: dailyCalorieTargetValue.nullable().optional(),
   dailyProteinTargetG: z.number().min(0).max(10_000).nullable().optional(),
   proteinGoalMode: z.enum(PROTEIN_GOAL_MODES).optional(),
   dailyProteinTargetPerKg: z
