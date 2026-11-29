@@ -45,6 +45,7 @@
   --chart-weight-shadow: rgb(111 199 152 / 16%);
   --chart-stack-shadow: rgb(0 0 0 / 14%);
   --chart-orange: var(--orange);
+  --cheat-text: #f5a25d;
   --chart-green: var(--green);
   --chart-blue: var(--blue);
   --chart-fill-opacity: 0.9;
@@ -128,6 +129,7 @@
   --chart-weight-shadow: rgb(34 160 92 / 18%);
   --chart-stack-shadow: rgb(31 42 42 / 8%);
   --chart-orange: #f57c2b;
+  --cheat-text: #a24f10;
   --chart-green: #22a05c;
   --chart-blue: #3d84e6;
   --chart-fill-opacity: 1;
@@ -206,6 +208,7 @@
     --chart-weight-shadow: rgb(34 160 92 / 18%);
     --chart-stack-shadow: rgb(31 42 42 / 8%);
     --chart-orange: #f57c2b;
+    --cheat-text: #a24f10;
     --chart-green: #22a05c;
     --chart-blue: #3d84e6;
     --chart-fill-opacity: 1;

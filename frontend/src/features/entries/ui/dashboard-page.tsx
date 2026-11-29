@@ -25,6 +25,7 @@ import { PlannedEntriesPanel } from "./planned-entries-panel.js";
 import { ProteinTargetPanel } from "./protein-target-panel.js";
 import { SavedEntriesPanel } from "./saved-entries-panel.js";
 import { SectionTabs } from "./section-tabs.js";
+import { CheatDayControls } from "./cheat-day-controls.js";
 import { SummaryGrid } from "./summary-grid.js";
 
 /**
@@ -261,6 +262,7 @@ function DashboardView(props: DashboardPageProps) {
             })}
           <SectionTabs />
           <SummaryGrid />
+          {owner && <CheatDayControls />}
           <div className={cx("content-grid", owner && "has-saved-entries")}>
             <section className="primary-column">
               <CalorieTrendPanel />

@@ -1,9 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 
-/** The cheat day of the day in view: the label in the calorie card, its controls, and the count of the week. */
+/** The cheat day of the day in view: the label in the calorie card, the controls in the row under the summary cards, and the count of the last 7 days. */
 export class CheatDayPageObject {
   readonly caloriesCard: Locator;
-  /** The label that the card shows on a cheat day, such as "Cheat day · 2800 kcal target". */
+  /** The label that the card shows on a cheat day. */
   readonly label: Locator;
   readonly makeButton: Locator;
   readonly changeButton: Locator;
@@ -14,7 +14,7 @@ export class CheatDayPageObject {
   readonly cancelButton: Locator;
   /** The refusal of the form, such as "Enter a whole number of calories.". */
   readonly formError: Locator;
-  /** "Cheat days this week: 1", in the summary of the calorie trend. It shows only with a cheat day in the week. */
+  /** "1 cheat day in the last 7 days", in the summary of the calorie trend. It shows only with a cheat day in that range. */
   readonly weeklyCount: Locator;
 
   constructor(private readonly page: Page) {
@@ -22,18 +22,19 @@ export class CheatDayPageObject {
       name: "Calories",
       exact: true,
     });
-    this.label = this.caloriesCard.getByText(/^Cheat day · /);
-    this.makeButton = this.caloriesCard.getByRole("button", {
+    this.label = this.caloriesCard.getByText("Cheat day", { exact: true });
+    this.makeButton = page.getByRole("button", {
       name: "Make this a cheat day",
       exact: true,
     });
-    this.changeButton = this.caloriesCard.getByRole("button", {
-      name: /^Change target/,
+    this.changeButton = page.getByRole("button", {
+      name: "Change target",
+      exact: true,
     });
-    this.removeButton = this.caloriesCard.getByRole("button", {
+    this.removeButton = page.getByRole("button", {
       name: /^Remove cheat day|^Removing/,
     });
-    this.form = this.caloriesCard.getByRole("form", { name: "Cheat day" });
+    this.form = page.getByRole("form", { name: "Cheat day" });
     this.targetField = this.form.getByLabel("Calorie target", { exact: true });
     this.saveButton = this.form.getByRole("button", {
       name: "Save",
@@ -44,7 +45,7 @@ export class CheatDayPageObject {
       exact: true,
     });
     this.formError = this.form.getByRole("alert");
-    this.weeklyCount = page.getByText(/Cheat days this week: \d+/);
+    this.weeklyCount = page.getByText(/\d+ cheat days? in the last 7 days/);
   }
 
   /** The confirmation under the top bar, such as "Cheat day saved.". */

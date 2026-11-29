@@ -49,4 +49,5 @@ condition by real means, and to record the control. Calocount's fixture in
 A card that acts as one control uses a stretched button: a native `<button>`
 with phrasing content only, whose `::after` covers the card. Its focus outline
 goes around the whole card. Do not put block content in a button, and do not
-give it an `aria-label` that hides the values of the card.
+give it an `aria-label` that hides the values of the card. A card that can act
+as one control holds no other control. Put the other control outside the card.

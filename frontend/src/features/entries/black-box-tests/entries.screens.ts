@@ -4,7 +4,8 @@ import {
   captureScreens,
   seedThroughApi,
 } from "../../core/tests/browser/screens.js";
-import { fullDayLabel } from "./today-page-object.js";
+import { CheatDayPageObject } from "./cheat-day-page-object.js";
+import { fullDayLabel, TodayPageObject } from "./today-page-object.js";
 
 const DAY_MS = 86_400_000;
 const OWNER = { route: "/owner", url: "/owner", contentRoot: "#root" };
@@ -174,6 +175,33 @@ test("tomorrow", async ({ page }) => {
         { role: "button", name: "Add entry", action: "click" },
         { name: "Plan an entry", action: "waitFor" },
       ],
+    },
+  ]);
+});
+
+test("cheat day", async ({ page }) => {
+  await seedThroughApi(page, "/api/meals", {
+    caption: "Added from dashboard",
+    items: [{ name: "Birthday dinner", calories: 2600, proteinG: 70 }],
+  });
+  await captureScreens(page, [
+    {
+      ...OWNER,
+      state: "cheat-form-open",
+      steps: [
+        { role: "button", name: "Make this a cheat day", action: "click" },
+        { role: "form", name: "Cheat day", action: "waitFor" },
+      ],
+    },
+  ]);
+  // Each capture opens the page again, so the cheat day is made before it, through the page.
+  await new TodayPageObject(page).goto();
+  await new CheatDayPageObject(page).markAsCheatDay({ target: 2800 });
+  await captureScreens(page, [
+    {
+      ...OWNER,
+      state: "cheat-day-marked",
+      steps: [{ role: "button", name: "Remove cheat day", action: "waitFor" }],
     },
   ]);
 });

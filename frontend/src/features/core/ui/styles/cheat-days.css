@@ -1,16 +1,10 @@
-/* The row under the calorie card. It wraps below the number and the ring, and it sits above the layer that makes the whole card a toggle. */
-.calories-card {
-  flex-wrap: wrap;
-  row-gap: 10px;
-}
+/* A row under the summary grid. A summary card with planned meals is one stretched toggle, so no control can sit inside a card. */
 .cheat-day-controls {
-  position: relative;
-  z-index: 2;
   display: flex;
-  flex: 1 1 100%;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
+  margin-top: var(--dashboard-gap);
 }
 .cheat-day-form label {
   display: grid;
@@ -22,6 +16,21 @@
 .cheat-day-form input {
   width: 9em;
   min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--form-control-border);
+  border-radius: var(--radius-control);
+  outline: 0;
+  background: var(--form-control-background);
+  color: var(--foreground);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.cheat-day-form input:focus {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 22%, transparent);
 }
 .cheat-day-form .planned-error {
   flex: 1 0 100%;
@@ -47,13 +56,29 @@
   opacity: 0.55;
 }
 .cheat-day-note {
-  margin: 4px 0 0;
-  color: var(--chart-orange);
-  font-size: 11px;
+  margin-top: 4px;
+  color: var(--cheat-text);
   font-weight: 650;
 }
-.date-pill.is-cheat-day {
-  border-color: var(--chart-orange);
+/* A button has no border in this stylesheet, so a dot marks the day. It stays clear of the entries dot at the bottom and of the green outline of the active pill. */
+.date-pill.is-cheat-day::before {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cheat-text);
+  content: "";
+}
+.legend-tick {
+  width: 13px;
+  height: 0;
+  border-top: 2px solid var(--cheat-text);
+}
+/* The mark of a cheat day is solid, so it differs from the dashed daily target line. */
+#trend .column-chart-marker {
+  border-top: 2px solid var(--cheat-text);
 }
 @media (max-width: 620px) {
   .cheat-day-button {

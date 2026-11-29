@@ -5,7 +5,7 @@ import { DashboardPanelsPageObject } from "./dashboard-panels-page-object.js";
 import { daysAgo, fullDayLabel, TodayPageObject } from "./today-page-object.js";
 
 test.describe("the owner marks a cheat day", () => {
-  test("should compare the day with its own target, and show the day in the card, the date strip and the weekly count", async ({
+  test("should compare the day with its own target, and show the day in the card, the date strip and the count of the last 7 days", async ({
     page,
   }) => {
     const today = new TodayPageObject(page);
@@ -23,16 +23,18 @@ test.describe("the owner marks a cheat day", () => {
     await cheat.saveButton.click();
     await cheat.form.waitFor({ state: "hidden" });
 
-    await expect(cheat.label).toHaveText("Cheat day · 2800 kcal target");
+    await expect(cheat.label).toHaveText("Cheat day");
     await expect(today.calorieTotal(2600)).toBeVisible();
     await expect(today.summary).toContainText("200 kcal left today");
     await expect(cheat.confirmation("Cheat day saved.")).toBeVisible();
     await expect(panels.dayPill(daysAgo(0))).toHaveAccessibleName(
       `${fullDayLabel(daysAgo(0))}, cheat day, 2600 calories so far`,
     );
-    await expect(cheat.weeklyCount).toHaveText(/Cheat days this week: 1$/);
+    await expect(cheat.weeklyCount).toHaveText(
+      / · 1 cheat day in the last 7 days$/,
+    );
     await page.reload();
-    await expect(cheat.label).toHaveText("Cheat day · 2800 kcal target");
+    await expect(cheat.label).toHaveText("Cheat day");
     await expect(cheat.weeklyCount).toBeVisible();
   });
 
@@ -75,7 +77,7 @@ test.describe("the owner marks a cheat day", () => {
 
     await cheat.markAsCheatDay({ target: 2700 });
 
-    await expect(cheat.label).toHaveText("Cheat day · 2700 kcal target");
+    await expect(cheat.label).toHaveText("Cheat day");
     await today.goToPreviousDay();
     await expect(cheat.label).toBeHidden();
   });
@@ -93,9 +95,11 @@ test.describe("the owner marks a cheat day", () => {
     await cheat.saveButton.click();
     await cheat.form.waitFor({ state: "hidden" });
 
-    await expect(cheat.label).toHaveText("Cheat day · 2500 kcal target");
+    await expect(cheat.label).toHaveText("Cheat day");
     await expect(today.summary).toContainText("100 kcal over target");
-    await expect(cheat.weeklyCount).toHaveText(/Cheat days this week: 1$/);
+    await expect(cheat.weeklyCount).toHaveText(
+      / · 1 cheat day in the last 7 days$/,
+    );
   });
 
   test("should take the cheat day away, so that the day has the daily goal again", async ({

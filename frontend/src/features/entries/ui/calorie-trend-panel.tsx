@@ -63,7 +63,8 @@ export function CalorieTrendPanel() {
           {comparison.direction === "at"
             ? " · at target"
             : ` · ${comparison.percentage}% ${comparison.direction} target`}
-          {cheatDayCount > 0 && ` · Cheat days this week: ${cheatDayCount}`}
+          {cheatDayCount > 0 &&
+            ` · ${cheatDayCount} cheat ${cheatDayCount === 1 ? "day" : "days"} in the last 7 days`}
         </span>
       }
       legend={
@@ -75,6 +76,11 @@ export function CalorieTrendPanel() {
             <i className="legend-line" />
             {` Target ${formatKcal(goal)}`}
           </span>
+          {days.some((day) => dayTargets.get(day.date)?.cheatDay === true) && (
+            <span>
+              <i className="legend-tick" /> Cheat day target
+            </span>
+          )}
         </>
       }
     >

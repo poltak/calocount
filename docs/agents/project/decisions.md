@@ -63,7 +63,20 @@ The project's own choices, with their reasons. Read this file when you read
   not use the template's shared UI components. A new panel in
   `.content-grid .primary-column` needs a `grid-column` rule next to the
   placement rules in `calocount-9.css`, or `grid-auto-flow: row dense` puts it
-  in the first free cell.
+  in the first free cell. Facts that a new style must respect:
+  - The three summary cards share one grid row, and `.summary-card` centers
+    its content. Content that makes one card taller moves the content of the
+    other two. On a phone a card is one third of the width, its ring is
+    absolute at the bottom right, and its text is 8px to 9px. New text in a
+    card uses `.metric-subtitle`, which keeps clear of the ring. Put a new row
+    of controls under `.summary-grid`, not in a card.
+  - `calocount-1.css` sets `border: 0` on each `button`, so a rule that sets
+    only `border-color` on a button shows nothing. Use an inset `box-shadow`, a
+    full `border`, or a pseudo-element.
+  - The `--chart-*` tokens are for chart marks, not for text. Small text in an
+    accent color needs a ratio of at least 4.5:1 on `--surface` in both
+    themes, such as `--cheat-text`.
+  - Each kind of mark on a chart has an entry in its legend.
 - **API black-box tests for the routes that no page calls.** The MCP endpoint,
   OAuth, the public summary JSON, `/llms.txt` and the export routes have no
   page, so the black-box tests cannot reach them, and an integration test

@@ -8,7 +8,7 @@ import { PublicPageObject } from "./public-page-object.js";
 const PUBLIC_VIEW = "Show my log to anyone who opens the site address";
 
 test.describe("a cheat day in the public dashboard", () => {
-  test("should show a visitor the label, the target and the weekly count, with no control", async ({
+  test("should show a visitor the label and the count of the last 7 days, with no control", async ({
     page,
     visitorPage,
   }) => {
@@ -27,7 +27,7 @@ test.describe("a cheat day in the public dashboard", () => {
     await visitor.goto();
 
     await expect(visitor.readOnlyNotice).toBeVisible();
-    await expect(visitorCheat.label).toHaveText("Cheat day · 2800 kcal target");
+    await expect(visitorCheat.label).toHaveText("Cheat day");
     await expect(new TodayPageObject(visitorPage).summary).toContainText(
       "200 kcal left today",
     );

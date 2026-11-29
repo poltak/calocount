@@ -1,22 +1,31 @@
-import { formatKcal } from "../../core/utils/dashboard-format.js";
+import { calorieTargetOfDay } from "../utils/cheat-day.js";
 import { useDashboard } from "./dashboard-context.js";
 
 /**
- * The cheat day of the day in view, under the calorie card. The owner marks a
- * day, changes its target, or takes the mark away. A visitor reads the label
- * in the card and has no controls.
+ * The cheat day of the day in view, in a row under the summary grid. A summary
+ * card with planned meals is one stretched toggle, so no control can live in a
+ * card. The owner marks a day, changes its target, or takes the mark away. A
+ * visitor reads the label in the card and has no controls.
  */
-export function CheatDayControls({
-  target,
-}: {
-  target: { targetKcal: number; cheatDay: boolean };
-}) {
+export function CheatDayControls() {
   const { dashboard, cheat, busy } = useDashboard();
   const { logic, state } = cheat;
-  const { selectedDate, latestCheatDayTarget, targets } = dashboard.state;
+  const {
+    selectedDate,
+    latestCheatDayTarget,
+    targets,
+    calorieGoal,
+    calorieTargets,
+  } = dashboard.state;
   if (selectedDate === null) {
     return null;
   }
+  const target = calorieTargetOfDay({
+    date: selectedDate,
+    dayGoal: calorieGoal,
+    calorieTargets,
+    dailyGoal: targets.calories,
+  });
   const saving = state.saveState === "running";
   const removing = state.removeState === "running";
   const targetError = state.saveFieldErrors?.["dailyCalorieTarget"];
@@ -88,7 +97,7 @@ export function CheatDayControls({
               })
             }
           >
-            {`Change target (${formatKcal(target.targetKcal)} kcal)`}
+            Change target
           </button>
           <button
             className="cheat-day-button"

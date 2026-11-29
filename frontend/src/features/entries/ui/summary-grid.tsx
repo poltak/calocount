@@ -11,7 +11,6 @@ import {
   trendDateLabel,
 } from "../../core/utils/dashboard-format.js";
 import { dayTotals } from "../utils/entry-view.js";
-import { CheatDayControls } from "./cheat-day-controls.js";
 import { useDashboard } from "./dashboard-context.js";
 
 function MetricRing({
@@ -235,9 +234,7 @@ export function SummaryGrid() {
             : `${formatKcal(Math.round(Math.abs(shownRemainingCalories)))} kcal over${showProjected ? " with plans" : " target"}`}
         </p>
         {dayTarget.cheatDay && (
-          <p className="cheat-day-note">
-            {`Cheat day · ${formatKcal(Math.round(calorieGoal))} kcal target`}
-          </p>
+          <p className="metric-subtitle cheat-day-note">Cheat day</p>
         )}
       </div>
       <MetricRing
@@ -247,7 +244,6 @@ export function SummaryGrid() {
         centerPercent={showProjected ? projectedCaloriePercent : caloriePercent}
         label={`${showProjected ? projectedCaloriePercent : caloriePercent} percent of calorie target${showProjected ? " with planned entries" : hasPlans ? `, ${projectedCaloriePercent} percent with planned entries` : ""}`}
       />
-      {audience === "owner" && <CheatDayControls target={dayTarget} />}
     </>
   );
   const proteinCard = proteinGoal !== null && (
