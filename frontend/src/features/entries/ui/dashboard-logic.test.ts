@@ -9,7 +9,6 @@ import { DashboardLogic } from "./dashboard-logic.js";
 import type { Seed } from "./dashboard-test-setup.js";
 import { describe, expect, it, vi } from "vitest";
 import {
-  DAY_MS,
   HOUR_MS,
   dateAgo,
   seedEntry,
@@ -312,7 +311,7 @@ describe("DashboardLogic day tests", () => {
     ]);
   });
 
-  it("should step with the day arrows, and stop at today", async () => {
+  it("should step with the day arrows, and stop at tomorrow", async () => {
     const { logic, ...app } = await setupTest();
 
     await logic.goToPreviousDay();
@@ -321,16 +320,16 @@ describe("DashboardLogic day tests", () => {
 
     await logic.goToNextDay();
     await logic.goToNextDay();
-    await logic.goToNextDay();
     expect(logic.state.selectedDate).toEqual(todayKey(app));
+    await logic.goToNextDay();
+    await logic.goToNextDay();
+    expect(logic.state.selectedDate).toEqual(dateAgo(app, -1));
   });
 
-  it("should refuse a date in the future, or a text that is not a date", async () => {
+  it("should refuse a date after tomorrow, or a text that is not a date", async () => {
     const { logic, ...app } = await setupTest();
 
-    await logic.selectDate({
-      date: new Date(startOfToday(app) + DAY_MS).toISOString().slice(0, 10),
-    });
+    await logic.selectDate({ date: dateAgo(app, -2) });
     await logic.selectDate({ date: "next week" });
     await logic.selectDate({ date: todayKey(app) });
 

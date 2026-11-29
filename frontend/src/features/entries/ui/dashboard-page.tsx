@@ -159,8 +159,14 @@ function DashboardView(props: DashboardPageProps) {
   const { dashboard, form, actions, busy } = useDashboard();
   const { logic, state } = dashboard;
   const { hash } = useLocation();
+  // Tomorrow is a day to plan. It has no weight and no place in the calendar.
+  const planningDay =
+    state.today !== null &&
+    state.selectedDate !== null &&
+    state.selectedDate > state.today;
+  const logDate = planningDay ? state.today : state.selectedDate;
   const weightSlot: WeightSlotProps = {
-    selectedDate: state.selectedDate,
+    selectedDate: planningDay ? null : state.selectedDate,
     weight: state.weight,
     busy,
     trendDates: logic.weightTrendDates,
@@ -234,13 +240,15 @@ function DashboardView(props: DashboardPageProps) {
         <>
           <DateStrip />
           {state.showCalendar &&
-            state.selectedDate !== null &&
+            logDate !== null &&
             state.today !== null &&
             state.calendarMonth !== null &&
             renderCalendar({
               today: state.today,
-              initialMonth: state.calendarMonth,
-              selectedDate: state.selectedDate,
+              initialMonth: planningDay
+                ? state.today.slice(0, 7)
+                : state.calendarMonth,
+              selectedDate: logDate,
               reloadKey: state.reloadKey,
               disabled: busy,
               onSelectDate: (date) => void logic.selectCalendarDate({ date }),
