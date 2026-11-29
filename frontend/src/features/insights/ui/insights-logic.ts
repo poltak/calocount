@@ -62,7 +62,10 @@ interface InsightsState extends InsightSelections {
   today: string | null;
   entries: InsightEntry[];
   days: InsightDay[];
+  /** The daily goal, for a day that `calorieTargets` lacks. */
   calorieTarget: number | null;
+  /** The calorie target of each day of the read: a cheat day has its own. */
+  calorieTargets: InsightsRead["calorieTargets"];
   nutrientGoals: InsightsRead["nutrientGoals"];
   proteinTargets: InsightsRead["proteinTargets"];
   referenceSettings: InsightsRead["referenceSettings"];
@@ -86,6 +89,7 @@ export class InsightsLogic extends Logic<InsightsProps, InsightsState> {
         entries: [],
         days: [],
         calorieTarget: null,
+        calorieTargets: [],
         nutrientGoals: resolveNutrientGoals(),
         proteinTargets: [],
         referenceSettings: {
@@ -157,6 +161,7 @@ export class InsightsLogic extends Logic<InsightsProps, InsightsState> {
         entries: read.entries,
         days: buildInsightDays(read),
         calorieTarget: read.calorieTarget,
+        calorieTargets: read.calorieTargets,
         nutrientGoals: read.nutrientGoals,
         proteinTargets: read.proteinTargets,
         referenceSettings: read.referenceSettings,

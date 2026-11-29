@@ -11,6 +11,7 @@ import {
   type CalorieDayStatus,
 } from "../utils/dashboard-calculations.js";
 import { lastOpenDate, planningDate } from "../utils/open-dates.js";
+import { calorieTargetOfDay } from "../utils/cheat-day.js";
 import { useDashboard } from "./dashboard-context.js";
 
 const STATUS_WORDS: Record<CalorieDayStatus, string> = {
@@ -62,9 +63,15 @@ export function DateStrip() {
           {state.days.map((day) => {
             const logged = day.mealCount > 0;
             const calories = formatKcal(Math.round(day.calories));
+            const dayTarget = calorieTargetOfDay({
+              date: day.date,
+              dayGoal: null,
+              calorieTargets: state.calorieTargets,
+              dailyGoal: state.targets.calories,
+            });
             const status = calorieDayStatus({
               calories: day.calories,
-              goal: state.targets.calories,
+              goal: dayTarget.targetKcal,
               isToday: day.date === state.today,
             });
             return (
@@ -74,10 +81,11 @@ export function DateStrip() {
                   "date-pill",
                   selected === day.date && "active",
                   logged && "has-entries",
+                  dayTarget.cheatDay && "is-cheat-day",
                 )}
                 type="button"
                 disabled={busy}
-                aria-label={`${weekdayOf(day.date)}, ${fullDateLabel(day.date)}${logged ? `, ${calories} calories${STATUS_WORDS[status]}` : ""}`}
+                aria-label={`${weekdayOf(day.date)}, ${fullDateLabel(day.date)}${dayTarget.cheatDay ? ", cheat day" : ""}${logged ? `, ${calories} calories${STATUS_WORDS[status]}` : ""}`}
                 aria-pressed={selected === day.date}
                 onClick={() => void logic.selectDate({ date: day.date })}
               >

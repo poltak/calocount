@@ -46,6 +46,12 @@ export interface InsightHistory {
   entries: InsightEntry[];
 }
 
+/** The calorie target that a date had: its cheat day target, else the daily goal. */
+export interface CalorieTargetOfDate {
+  date: string;
+  targetKcal: number;
+}
+
 /** The protein target that a date had, or `null` when it had none. */
 export interface ProteinTargetOfDate {
   date: string;

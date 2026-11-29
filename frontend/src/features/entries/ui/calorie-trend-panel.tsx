@@ -19,14 +19,29 @@ function formatChartTick(value: number): string {
 /** The calories of each day in the trend range against the goal. */
 export function CalorieTrendPanel() {
   const { dashboard } = useDashboard();
-  const { selectedDate, targets, trendRange, averageCalories } =
-    dashboard.state;
+  const {
+    selectedDate,
+    targets,
+    trendRange,
+    averageCalories,
+    calorieTargets,
+    trendCalorieTargets,
+    cheatDayCount,
+  } = dashboard.state;
   const days = dashboard.logic.visibleTrendDays;
   const goal = targets.calories;
-  const comparison = compareAverageToTarget(averageCalories, goal);
+  const dayTargets = new Map(trendCalorieTargets.map((day) => [day.date, day]));
+  const targetOf = (date: string) => dayTargets.get(date)?.targetKcal ?? goal;
+  // The average of the 7 days is compared with the targets of those days, so a cheat day raises the target of the week.
+  const weekTarget =
+    calorieTargets.length === 0
+      ? goal
+      : calorieTargets.reduce((sum, day) => sum + day.targetKcal, 0) /
+        calorieTargets.length;
+  const comparison = compareAverageToTarget(averageCalories, weekTarget);
   const scale = calculateCalorieChartScale(
     days.map((day) => day.calories),
-    goal,
+    Math.max(goal, ...days.map((day) => targetOf(day.date))),
   );
   return (
     <ChartPanel
@@ -48,6 +63,7 @@ export function CalorieTrendPanel() {
           {comparison.direction === "at"
             ? " · at target"
             : ` · ${comparison.percentage}% ${comparison.direction} target`}
+          {cheatDayCount > 0 && ` · Cheat days this week: ${cheatDayCount}`}
         </span>
       }
       legend={
@@ -71,16 +87,22 @@ export function CalorieTrendPanel() {
         }))}
         max={scale.tickValues[0] ?? 0}
         targetLine={{ value: goal, label: formatKcal(goal) }}
-        bars={days.map((day, index) => ({
-          key: day.date,
-          label: trendDateLabel(day.date),
-          showLabel: showTrendDateLabel(index, days.length),
-          ariaLabel: `${trendDateLabel(day.date)}: ${formatKcal(day.calories)} kilocalories`,
-          tooltip: formatKcal(day.calories),
-          selected: day.date === selectedDate,
-          missing: false,
-          segments: [{ value: day.calories, tone: "calorie" }],
-        }))}
+        bars={days.map((day, index) => {
+          const cheat = dayTargets.get(day.date)?.cheatDay === true;
+          return {
+            key: day.date,
+            label: trendDateLabel(day.date),
+            showLabel: showTrendDateLabel(index, days.length),
+            ariaLabel: `${trendDateLabel(day.date)}: ${formatKcal(day.calories)} kilocalories${cheat ? `, cheat day target ${formatKcal(targetOf(day.date))}` : ""}`,
+            tooltip: cheat
+              ? `${formatKcal(day.calories)} / ${formatKcal(targetOf(day.date))}`
+              : formatKcal(day.calories),
+            selected: day.date === selectedDate,
+            missing: false,
+            segments: [{ value: day.calories, tone: "calorie" }],
+            target: cheat ? targetOf(day.date) : null,
+          };
+        })}
       />
     </ChartPanel>
   );

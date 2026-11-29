@@ -42,12 +42,13 @@ function withoutWaiting(emitter: EntryEvents): EntryEvents {
 }
 
 function Feedback() {
-  const { dashboard, form, actions } = useDashboard();
+  const { dashboard, form, actions, cheat } = useDashboard();
   const { state } = dashboard;
   const error =
     form.state.addEntryError ??
     form.state.saveEntryError ??
     actions.state.actError ??
+    cheat.state.removeError ??
     state.loadDayError ??
     (state.loaded ? state.loadDashboardError : null);
   const loadingLabel =
@@ -157,7 +158,7 @@ type DashboardPageProps = DashboardSlots &
 
 function DashboardView(props: DashboardPageProps) {
   const { renderWeightTrend, renderCalendar, renderInsights } = props;
-  const { dashboard, form, actions, busy } = useDashboard();
+  const { dashboard, form, actions, cheat, busy } = useDashboard();
   const { logic, state } = dashboard;
   const { hash } = useLocation();
   // Tomorrow is a day to plan. It has no weight and no place in the calendar.
@@ -202,6 +203,7 @@ function DashboardView(props: DashboardPageProps) {
       entryEvents: [
         withoutWaiting(form.logic.events),
         withoutWaiting(actions.logic.events),
+        withoutWaiting(cheat.logic.events),
       ],
       settingsEvents: settingsEvents ? [settingsEvents] : [],
       weightEvents: weightEvents ? [weightEvents] : [],
@@ -211,6 +213,7 @@ function DashboardView(props: DashboardPageProps) {
     [
       form.logic,
       actions.logic,
+      cheat.logic,
       settingsEvents,
       weightEvents,
       props.audience,

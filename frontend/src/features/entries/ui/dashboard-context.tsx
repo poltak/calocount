@@ -10,6 +10,7 @@ import { useLogic } from "../../core/logic/use-logic.js";
 import type { SettingsEvents } from "../../settings/types.js";
 import type { WeightEvents } from "../../weights/types.js";
 import { useFrontendApp } from "../../core/ui/frontend-app-context.js";
+import { CheatDayLogic } from "./cheat-day-logic.js";
 import { DashboardLogic } from "./dashboard-logic.js";
 import { EntryActionsLogic } from "./entry-actions-logic.js";
 import { EntryFormLogic } from "./entry-form-logic.js";
@@ -26,6 +27,8 @@ interface DashboardContextValue {
     logic: PlannedEntriesLogic;
     state: PlannedEntriesLogic["state"];
   };
+  /** The cheat day of the day in view. Only the owner's page changes it. */
+  cheat: { logic: CheatDayLogic; state: CheatDayLogic["state"] };
   /** True while a change or a read runs, so the buttons that start another wait. */
   busy: boolean;
   audience: Audience;
@@ -86,6 +89,14 @@ export function DashboardProvider({
     }),
     [app],
   );
+  const cheatDeps = useMemo(
+    () => ({
+      storage: {},
+      services: {},
+      api: { "cheat-days": app.api["cheat-days"] },
+    }),
+    [app],
+  );
   const photos = useLogic({ LogicClass: PhotoPreviewLogic, deps: photoDeps });
   const form = useLogic({ LogicClass: EntryFormLogic, deps: formDeps });
   const actions = useLogic({ LogicClass: EntryActionsLogic, deps: actionDeps });
@@ -93,6 +104,7 @@ export function DashboardProvider({
     LogicClass: PlannedEntriesLogic,
     deps: plannedDeps,
   });
+  const cheat = useLogic({ LogicClass: CheatDayLogic, deps: cheatDeps });
   const dashboardDeps = useMemo(
     () => ({
       storage: { entries: app.storage.entries },
@@ -112,6 +124,7 @@ export function DashboardProvider({
         form.logic.events,
         actions.logic.events,
         planned.logic.events,
+        cheat.logic.events,
       ],
       settingsEvents: settingsEvents ? [settingsEvents] : [],
       weightEvents: weightEvents ? [weightEvents] : [],
@@ -122,6 +135,7 @@ export function DashboardProvider({
       form.logic,
       actions.logic,
       planned.logic,
+      cheat.logic,
       settingsEvents,
       weightEvents,
     ],
@@ -139,16 +153,24 @@ export function DashboardProvider({
     }
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `reloadKey` changes with each read of the dashboard, which is when the plans are read again.
   }, [audience, plannedLogic, selectedDate, reloadKey]);
+  const cheatLogic = cheat.logic;
+  // A form of another day must not stay open under the day in view.
+  useEffect(() => {
+    cheatLogic.cancelForm();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The form closes when the day in view changes.
+  }, [cheatLogic, selectedDate]);
   const value: DashboardContextValue = {
     dashboard,
     form,
     actions,
     photos,
     planned,
+    cheat,
     busy:
       form.logic.busy ||
       actions.logic.busy ||
       planned.logic.busy ||
+      cheat.logic.busy ||
       weightBusy ||
       dashboard.state.loadDashboardState === "running",
     audience,

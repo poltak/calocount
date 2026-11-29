@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router";
 import { cx } from "../../core/utils/class-names.js";
+import { calorieTargetOfDay } from "../utils/cheat-day.js";
 import { calculateTargetPercent } from "../utils/dashboard-calculations.js";
 import {
   formatKcal,
@@ -10,6 +11,7 @@ import {
   trendDateLabel,
 } from "../../core/utils/dashboard-format.js";
 import { dayTotals } from "../utils/entry-view.js";
+import { CheatDayControls } from "./cheat-day-controls.js";
 import { useDashboard } from "./dashboard-context.js";
 
 function MetricRing({
@@ -159,7 +161,13 @@ export function SummaryGrid() {
   const navigate = useNavigate();
   const { state } = dashboard;
   const totals = dayTotals(state.entries);
-  const calorieGoal = state.targets.calories;
+  const dayTarget = calorieTargetOfDay({
+    date: state.selectedDate,
+    dayGoal: state.calorieGoal,
+    calorieTargets: state.calorieTargets,
+    dailyGoal: state.targets.calories,
+  });
+  const calorieGoal = dayTarget.targetKcal;
   const proteinGoal = state.proteinGoal?.targetG ?? null;
   const caloriePercent = calculateTargetPercent(totals.calories, calorieGoal);
   const weightDate = state.proteinGoal?.weightDate ?? null;
@@ -226,6 +234,11 @@ export function SummaryGrid() {
             ? `${formatKcal(Math.round(shownRemainingCalories))} kcal left${withPlans}${!showProjected && state.selectedDate === state.today ? " today" : ""}`
             : `${formatKcal(Math.round(Math.abs(shownRemainingCalories)))} kcal over${showProjected ? " with plans" : " target"}`}
         </p>
+        {dayTarget.cheatDay && (
+          <p className="cheat-day-note">
+            {`Cheat day · ${formatKcal(Math.round(calorieGoal))} kcal target`}
+          </p>
+        )}
       </div>
       <MetricRing
         className={cx("calorie-ring", shownRemainingCalories < 0 && "is-over")}
@@ -234,6 +247,7 @@ export function SummaryGrid() {
         centerPercent={showProjected ? projectedCaloriePercent : caloriePercent}
         label={`${showProjected ? projectedCaloriePercent : caloriePercent} percent of calorie target${showProjected ? " with planned entries" : hasPlans ? `, ${projectedCaloriePercent} percent with planned entries` : ""}`}
       />
+      {audience === "owner" && <CheatDayControls target={dayTarget} />}
     </>
   );
   const proteinCard = proteinGoal !== null && (
@@ -269,7 +283,9 @@ export function SummaryGrid() {
       className="summary-grid"
       aria-label="Daily calorie, protein and weight summary"
     >
-      <article className="summary-card calories-card">{calorieCard}</article>
+      <article className="summary-card calories-card" aria-label="Calories">
+        {calorieCard}
+      </article>
 
       <article className="summary-card protein-card">
         {proteinGoal === null ? (

@@ -51,7 +51,8 @@ function pointsOf(
     days,
     currentDate: currentDate ?? "",
     range: 30,
-    calorieTarget: state.calorieTarget,
+    calorieTargets: state.calorieTargets,
+    fallbackCalorieTarget: state.calorieTarget,
     proteinGoals: state.proteinTargets,
     fallbackProteinTarget: null,
     nutrientGoals: state.nutrientGoals,
@@ -91,6 +92,41 @@ describe("InsightsLogic days worth repeating tests", () => {
     expect(points[1]).toMatchObject({
       caloriePercent: 90,
       inCalorieBand: true,
+    });
+  });
+
+  it("should compare a cheat day with its own calorie target", async () => {
+    const { logic, ...app } = await setupTest({
+      seed: async (application) => {
+        await seedDay(
+          application,
+          day(dateAgo(application, 2), { calories: 3000 }),
+        );
+        await seedDay(
+          application,
+          day(dateAgo(application, 1), { calories: 3000 }),
+        );
+        const response = await application.frontend.api["cheat-days"][
+          ":date"
+        ].$put({
+          param: { date: dateAgo(application, 2) },
+          json: { dailyCalorieTarget: 3000 },
+        });
+        expect(response.status).toEqual(200);
+      },
+    });
+
+    const [cheat, ordinary] = pointsOf(logic);
+
+    expect(cheat).toMatchObject({
+      date: dateAgo(app, 2),
+      caloriePercent: 100,
+      inCalorieBand: true,
+    });
+    expect(ordinary).toMatchObject({
+      date: dateAgo(app, 1),
+      caloriePercent: 125,
+      inCalorieBand: false,
     });
   });
 

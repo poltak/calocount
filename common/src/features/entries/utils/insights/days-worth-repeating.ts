@@ -1,6 +1,10 @@
 import { shiftDateKey } from "../../../core/utils/logical-date.js";
 import type { NutrientGoalMap } from "../nutrient-goals.js";
-import type { InsightDay, ProteinTargetOfDate } from "./insight-types.js";
+import type {
+  CalorieTargetOfDate,
+  InsightDay,
+  ProteinTargetOfDate,
+} from "./insight-types.js";
 export type RepeatMetric = "protein" | "fiber";
 export type Coverage = "complete" | "partial" | "unknown";
 
@@ -72,7 +76,8 @@ export function buildRepeatPoints({
   days,
   currentDate,
   range,
-  calorieTarget,
+  calorieTargets,
+  fallbackCalorieTarget,
   proteinGoals,
   fallbackProteinTarget,
   nutrientGoals,
@@ -82,7 +87,9 @@ export function buildRepeatPoints({
   days: readonly InsightDay[];
   currentDate: string;
   range: 7 | 30;
-  calorieTarget: number | null;
+  calorieTargets: readonly CalorieTargetOfDate[];
+  /** The target of a day that `calorieTargets` lacks. */
+  fallbackCalorieTarget: number | null;
   proteinGoals: readonly ProteinTargetOfDate[];
   fallbackProteinTarget: number | null;
   nutrientGoals: NutrientGoalMap;
@@ -96,7 +103,9 @@ export function buildRepeatPoints({
         day.date >= rangeStart && day.date < currentDate && day.mealCount > 0,
     )
     .toSorted((a, b) => a.date.localeCompare(b.date));
-  const calorieGoal = validTarget(calorieTarget);
+  const calorieTargetByDate = new Map(
+    calorieTargets.map((entry) => [entry.date, entry.targetKcal]),
+  );
 
   return eligible.map((day) => {
     const target =
@@ -107,6 +116,9 @@ export function buildRepeatPoints({
     const value =
       metric === "protein" ? day.proteinG : (aggregate?.amount ?? null);
     const coverage = metric === "protein" ? "complete" : fiberCoverage(day);
+    const calorieGoal = validTarget(
+      calorieTargetByDate.get(day.date) ?? fallbackCalorieTarget,
+    );
     const caloriePercent = calorieGoal
       ? (day.calories / calorieGoal) * 100
       : null;

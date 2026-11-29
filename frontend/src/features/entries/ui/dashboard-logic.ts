@@ -18,6 +18,8 @@ import { LatestRequest } from "../../core/logic/latest-request.js";
 import type { Audience, FrontendLogicProps } from "../../core/logic/types.js";
 import type { EntryEvent, EntryEvents } from "../types.js";
 import type {
+  CalorieGoalOfDay,
+  CalorieTargetOfDay,
   DayWeightRow,
   HistoryDay,
   HistoryWeight,
@@ -28,14 +30,15 @@ import type {
   SummaryTargets,
   TrendWeight,
 } from "../utils/api-types.js";
-import { calculateLoggingStreak } from "../utils/dashboard-calculations.js";
-import { keepsSelectedDate, lastOpenDate } from "../utils/open-dates.js";
 import {
-  calculateFourWeekBalance,
-  calculateWeightChange,
-  dateRange,
-  estimateMaintenance,
-} from "../utils/energy-balance.js";
+  fourWeekBalanceOf,
+  loggingStreakOf,
+  maintenanceEstimateOf,
+  timeZoneNoticeOf,
+  weightTrendDatesOf,
+} from "../utils/dashboard-derived.js";
+import { keepsSelectedDate, lastOpenDate } from "../utils/open-dates.js";
+import { calculateWeightChange } from "../utils/energy-balance.js";
 import { entryViewOf, type EntryView } from "../utils/entry-view.js";
 import { failureMessage } from "../../core/logic/failure-message.js";
 
@@ -83,10 +86,15 @@ interface DashboardState {
   targets: SummaryTargets;
   /** The last seven days, oldest first. */
   days: SummaryDay[];
+  calorieTargets: CalorieTargetOfDay[];
+  cheatDayCount: number;
+  /** The newest target of any cheat day, to suggest for the next one. */
+  latestCheatDayTarget: number | null;
   /** The weights of those days. A day without a weight is not in the list. */
   recentWeights: DayWeightRow[];
   /** The last 30 days, oldest first. The trend charts show the last 7 or all 30. */
   trendDays: SummaryDay[];
+  trendCalorieTargets: CalorieTargetOfDay[];
   trendWeights: TrendWeight[];
   /** The protein target of each of the 30 days. `null` for a day without a target. */
   proteinTargets: ProteinTargetOfDay[];
@@ -106,6 +114,8 @@ interface DashboardState {
   weight: DayWeightRow | null;
   /** The protein target of `selectedDate`. `null` until the day is read. */
   proteinGoal: ProteinGoalOfDay | null;
+  /** The calorie target of `selectedDate`. `null` until the day is read. */
+  calorieGoal: CalorieGoalOfDay | null;
   averageCalories: number;
   /** True when the owner keeps a partner log. The profile switch shows then. */
   partnerProfileEnabled: boolean;
@@ -156,8 +166,12 @@ export class DashboardLogic extends Logic<
           nutrients: resolveNutrientGoals(),
         },
         days: [],
+        calorieTargets: [],
+        cheatDayCount: 0,
+        latestCheatDayTarget: null,
         recentWeights: [],
         trendDays: [],
+        trendCalorieTargets: [],
         trendWeights: [],
         proteinTargets: [],
         historyDays: [],
@@ -169,6 +183,7 @@ export class DashboardLogic extends Logic<
         reloadKey: 0,
         weight: null,
         proteinGoal: null,
+        calorieGoal: null,
         averageCalories: 0,
         partnerProfileEnabled: false,
         selectedDate: null,
@@ -329,14 +344,11 @@ export class DashboardLogic extends Logic<
    * when the device is in another one. The owner needs no notice.
    */
   get timeZoneNotice(): string | null {
-    const { timeZone } = this.state;
-    if (
-      this.deps.audience !== "public" ||
-      timeZone === this.deps.services.clock.timeZone()
-    ) {
-      return null;
-    }
-    return `Days and times are shown in ${timeZone.replaceAll("_", " ")} time.`;
+    return timeZoneNoticeOf({
+      audience: this.deps.audience,
+      timeZone: this.state.timeZone,
+      deviceTimeZone: this.deps.services.clock.timeZone(),
+    });
   }
 
   /** The days that the trend charts show: the last 7 or 30. */
@@ -346,12 +358,10 @@ export class DashboardLogic extends Logic<
 
   /** The dates of the weight trend: the trend range, or every day from the first weight. */
   get weightTrendDates(): string[] {
-    const { weightAllTime, historyWeights, today } = this.state;
-    const first = historyWeights[0]?.logicalDate;
-    if (!weightAllTime || first === undefined || today === null) {
-      return this.visibleTrendDays.map((day) => day.date);
-    }
-    return dateRange({ from: first, to: today });
+    return weightTrendDatesOf({
+      ...this.state,
+      rangeDates: this.visibleTrendDays.map((day) => day.date),
+    });
   }
 
   get weightTrendWeights(): { logicalDate: string; weightKg: number }[] {
@@ -362,14 +372,7 @@ export class DashboardLogic extends Logic<
 
   /** The consumption that holds the weight, from the 28 finished days. `null` with too few logs or weights. */
   get maintenanceEstimate() {
-    const { today, historyDays, historyWeights } = this.state;
-    return today === null
-      ? null
-      : estimateMaintenance({
-          today,
-          days: historyDays,
-          weights: historyWeights,
-        });
+    return maintenanceEstimateOf(this.state);
   }
 
   get weightChange() {
@@ -377,30 +380,12 @@ export class DashboardLogic extends Logic<
   }
 
   get fourWeekBalance() {
-    const { today, historyDays, trendDays, targets } = this.state;
-    return today === null
-      ? null
-      : calculateFourWeekBalance({
-          today,
-          historyDays,
-          trendDays,
-          goals: targets.nutrients,
-        });
+    return fourWeekBalanceOf(this.state);
   }
 
   /** The days in a row with entries that end today, or yesterday while today has none. */
   get loggingStreak(): number {
-    const { today, historyDays } = this.state;
-    if (today === null) {
-      return 0;
-    }
-    const todayLogged = historyDays.some(
-      (day) => day.date === today && day.mealCount > 0,
-    );
-    return calculateLoggingStreak({
-      days: historyDays,
-      endDate: todayLogged ? today : shiftDateKey(today, -1),
-    });
+    return loggingStreakOf(this.state);
   }
 
   async goToPreviousDay(): Promise<void> {
@@ -513,12 +498,16 @@ export class DashboardLogic extends Logic<
       timeZone: summary.timezone,
       targets: summary.targets,
       days: summary.days,
+      calorieTargets: summary.calorieTargets,
+      cheatDayCount: summary.cheatDayCount,
+      latestCheatDayTarget: summary.latestCheatDayTarget,
       averageCalories: summary.averageCalories,
       partnerProfileEnabled: summary.partnerProfileEnabled,
       recentWeights: summary.recentWeights,
       historyDays: summary.history.days,
       historyWeights: summary.history.weights,
       trendDays: summary.trend.days,
+      trendCalorieTargets: summary.trend.calorieTargets,
       trendWeights: summary.trend.weights,
       proteinTargets: summary.trend.proteinTargets,
       reloadKey: this.state.reloadKey + 1,
@@ -589,6 +578,7 @@ export class DashboardLogic extends Logic<
         ),
         weight: day.weight,
         proteinGoal: day.proteinGoal,
+        calorieGoal: day.calorieGoal,
         loadDayState: "success",
         loadingDate: null,
       });

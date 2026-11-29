@@ -1,0 +1,62 @@
+/* The row under the calorie card. It wraps below the number and the ring, and it sits above the layer that makes the whole card a toggle. */
+.calories-card {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.cheat-day-controls {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.cheat-day-form label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted-strong);
+  font-size: 11px;
+  font-weight: 650;
+}
+.cheat-day-form input {
+  width: 9em;
+  min-height: 34px;
+}
+.cheat-day-form .planned-error {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.cheat-day-button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted-strong);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cheat-day-button:hover:not(:disabled) {
+  background: var(--button-quiet-hover-background);
+}
+.cheat-day-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.cheat-day-note {
+  margin: 4px 0 0;
+  color: var(--chart-orange);
+  font-size: 11px;
+  font-weight: 650;
+}
+.date-pill.is-cheat-day {
+  border-color: var(--chart-orange);
+}
+@media (max-width: 620px) {
+  .cheat-day-button {
+    min-height: 40px;
+  }
+}
