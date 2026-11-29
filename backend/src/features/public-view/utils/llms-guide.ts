@@ -185,13 +185,19 @@ above. Do not ask anyone for credentials.
 Tools:
 
 - \`get_nutrition_summary\`: daily totals, entry counts, nutrient coverage, the
-  current goals and the recorded goal changes for a date range.
-- \`get_nutrition_history\`: the meals and food items of a date range, in pages.
-  Continue with \`next_cursor\` and the same dates and \`page_size\`.
+  planned and projected totals, the current goals and the recorded goal changes
+  for a date range.
+- \`get_nutrition_history\`: the meals and food items of a date range, in pages,
+  and the planned meals on the first page. Continue with \`next_cursor\` and the
+  same dates and \`page_size\`.
 - \`get_weight_history\`: the weights of a date range in kilograms, oldest first,
   and the date of the first weight.
 - \`add_meals\`: logs new meals. It writes data.
 - \`update_meal\`: corrects a saved meal. It writes data.
+- \`list_saved_entries\`: the saved entries, with exact values.
+- \`plan_meals\`: plans meals for today or tomorrow. It writes data.
+- \`manage_planned_meal\`: logs a planned meal as eaten, changes it or deletes
+  it. It writes data.
 
 The read tools take inclusive \`start_date\` and \`end_date\` values in
 \`YYYY-MM-DD\` format, covering at most 366 days. The dates are days in the
