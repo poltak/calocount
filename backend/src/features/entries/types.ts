@@ -101,3 +101,5 @@ export interface ExternalMealRequest {
     Record<NutrientKey | NutrientUpperLimitKey, number | null>
   >;
 }
+
+export { proteinGoalOfDay } from "./handlers/protein-goal.js";

@@ -117,4 +117,100 @@ test.describe("nutrition reads", () => {
       });
     }
   });
+  test.describe("protein goal", () => {
+    const range = { start_date: "2026-09-11", end_date: "2026-09-12" };
+
+    test("should give the goal per kilogram as grams for the latest weight", async ({
+      agent,
+      ownerRequest,
+      apiOrigin,
+    }) => {
+      for (const [logicalDate, weightKg] of [
+        ["2026-08-01", 70],
+        ["2026-09-01", 64.9],
+      ] as const) {
+        const saved = await ownerRequest.put(`${apiOrigin}/api/weights`, {
+          data: { logicalDate, weightKg },
+        });
+        expect(saved.status()).toBe(200);
+      }
+      const settings = await ownerRequest.patch(`${apiOrigin}/api/settings`, {
+        data: {
+          dailyProteinTargetG: 140,
+          proteinGoalMode: "gramsPerKg",
+          dailyProteinTargetPerKg: 2,
+        },
+      });
+      expect(settings.status()).toBe(200);
+      const result = await agent.callTool("get_nutrition_summary", range);
+      expect(result.structuredContent).toMatchObject({
+        currentTargets: {
+          protein: {
+            mode: "gramsPerKg",
+            grams: 129.8,
+            gramsPerKg: 2,
+            weightKg: 64.9,
+            weightDate: "2026-09-01",
+          },
+        },
+        goalChanges: [
+          { protein: { mode: "gramsPerKg", grams: null, gramsPerKg: 2 } },
+        ],
+      });
+    });
+
+    test("should give no grams for a goal per kilogram without a weight", async ({
+      agent,
+      ownerRequest,
+      apiOrigin,
+    }) => {
+      const settings = await ownerRequest.patch(`${apiOrigin}/api/settings`, {
+        data: {
+          dailyProteinTargetG: 140,
+          proteinGoalMode: "gramsPerKg",
+          dailyProteinTargetPerKg: 2,
+        },
+      });
+      expect(settings.status()).toBe(200);
+      const result = await agent.callTool("get_nutrition_summary", range);
+      expect(result.structuredContent).toMatchObject({
+        currentTargets: {
+          protein: {
+            mode: "gramsPerKg",
+            grams: null,
+            gramsPerKg: 2,
+            weightKg: null,
+            weightDate: null,
+          },
+        },
+      });
+    });
+
+    test("should give the fixed grams for a fixed goal", async ({
+      agent,
+      ownerRequest,
+      apiOrigin,
+    }) => {
+      const weight = await ownerRequest.put(`${apiOrigin}/api/weights`, {
+        data: { logicalDate: "2026-09-01", weightKg: 64.9 },
+      });
+      expect(weight.status()).toBe(200);
+      const settings = await ownerRequest.patch(`${apiOrigin}/api/settings`, {
+        data: { dailyProteinTargetG: 140, proteinGoalMode: "grams" },
+      });
+      expect(settings.status()).toBe(200);
+      const result = await agent.callTool("get_nutrition_summary", range);
+      expect(result.structuredContent).toMatchObject({
+        currentTargets: {
+          protein: {
+            mode: "grams",
+            grams: 140,
+            weightKg: null,
+            weightDate: null,
+          },
+        },
+        goalChanges: [{ protein: { mode: "grams", grams: 140 } }],
+      });
+    });
+  });
 });

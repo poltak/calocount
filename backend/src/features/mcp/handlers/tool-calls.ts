@@ -1,4 +1,4 @@
-import { ExternalPhotoError } from "../../entries/types.js";
+import { ExternalPhotoError, proteinGoalOfDay } from "../../entries/types.js";
 import type {
   AppConfig,
   BackendLogic,
@@ -24,6 +24,7 @@ import {
   profileDataKey,
   type Profile,
 } from "@app/common/features/core/utils/profile";
+import { normaliseProteinGoalMode } from "@app/common/features/goals/utils/daily-targets";
 import {
   NUTRIENT_KEYS,
   NUTRIENT_UPPER_LIMIT_KEYS,
@@ -236,9 +237,25 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
       }),
       logic.settings.goalChanges({ ownerKey }),
     ]);
+    const proteinToday =
+      normaliseProteinGoalMode(settings?.proteinGoalMode) === "gramsPerKg"
+        ? await proteinGoalOfDay({
+            logic,
+            ownerKey,
+            date: (await logic.entryReads.today({ ownerKey, timeZone })).date,
+            goals: await logic.settings.dailyGoals({ ownerKey }),
+          })
+        : null;
     return textResult({
       text: `Returned nutrition totals for ${days.length} dates in ${timeZone}. Current targets apply to current settings only; see goalChanges for recorded goal changes.`,
-      payload: summaryPayload({ range, timeZone, days, settings, goalChanges }),
+      payload: summaryPayload({
+        range,
+        timeZone,
+        days,
+        settings,
+        goalChanges,
+        proteinToday,
+      }),
     });
   };
 
