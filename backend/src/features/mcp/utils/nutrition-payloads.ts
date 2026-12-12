@@ -44,7 +44,6 @@ function readItem(item: MealItemRow) {
   };
 }
 
-/** One page of the history. The internal ID of a meal stays inside the cursor. */
 export function historyPayload({
   input,
   page,
@@ -63,6 +62,7 @@ export function historyPayload({
     timezone: page.timeZone,
     meals: page.entries.map(({ meal, items, date }) => ({
       date,
+      meal_id: meal.id,
       eaten_at: new Date(meal.consumedAt).toISOString(),
       request_id: meal.externalRequestId,
       meal_type: meal.mealType,

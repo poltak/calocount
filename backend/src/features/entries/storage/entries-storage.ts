@@ -150,17 +150,34 @@ export class EntriesStorage {
     };
   }
 
+  // Keep the export order stable if someone adds a meal during the download.
+  exportIds({ ownerKey }: { ownerKey: string }) {
+    return this.deps.db
+      .selectFrom("mealLogs")
+      .select("id")
+      .where("ownerKey", "=", ownerKey)
+      .where("consumedAt", ">=", 0)
+      .where("consumedAt", "<", Number.MAX_SAFE_INTEGER)
+      .orderBy("consumedAt", "desc")
+      .orderBy("id", "desc")
+      .execute();
+  }
+
   /** The entries from `from` up to, not including, `to`, newest first. */
   async listEntriesInRange({
     ownerKey,
     from,
     to,
+    ids,
   }: {
     ownerKey: string;
     from: number;
     to: number;
+    ids?: string[];
   }): Promise<MealWithItems[]> {
     const { db } = this.deps;
+    // One JSON parameter keeps the page below the D1 parameter limit.
+    const page = sql<string>`(select value from json_each(${JSON.stringify(ids)}))`;
     const [meals, items] = await Promise.all([
       db
         .selectFrom("mealLogs")
@@ -168,6 +185,7 @@ export class EntriesStorage {
         .where("ownerKey", "=", ownerKey)
         .where("consumedAt", ">=", from)
         .where("consumedAt", "<", to)
+        .$if(!!ids, (q) => q.where("id", "in", page))
         .orderBy("consumedAt", "desc")
         .orderBy("id", "desc")
         .execute(),
@@ -178,6 +196,7 @@ export class EntriesStorage {
         .where("mealLogs.ownerKey", "=", ownerKey)
         .where("mealLogs.consumedAt", ">=", from)
         .where("mealLogs.consumedAt", "<", to)
+        .$if(!!ids, (q) => q.where("mealItems.mealId", "in", page))
         .where("mealItems.ownerKey", "=", ownerKey)
         .orderBy("mealItems.createdAt", "desc")
         .orderBy(sql`meal_items.rowid`)
@@ -261,11 +280,7 @@ export class EntriesStorage {
     return row?.consumedAt;
   }
 
-  /**
-   * The statements of an entry that an agent logs. A retry with the same
-   * request ID, and a second item with the same ID, change nothing, so
-   * parallel retries cannot save a meal twice.
-   */
+  // A retry must leave the items alone even when an edit replaced every ID.
   planInsertExternalEntry({
     meal,
     items,
@@ -287,8 +302,11 @@ export class EntriesStorage {
         planWrite(
           db
             .insertInto("mealItems")
-            .values(item)
-            .onConflict((conflict) => conflict.column("id").doNothing()),
+            // A duplicate parent changes zero rows. Each skipped item keeps that count at zero.
+            .columns(Object.keys(item) as (keyof NewMealItem)[])
+            .expression(
+              sql`select ${sql.join(Object.values(item))} where changes() = 1`,
+            ),
         ),
       ),
     ];
@@ -311,50 +329,63 @@ export class EntriesStorage {
     ];
   }
 
-  planUpdateEntry({
-    ownerKey,
-    id,
+  // Each statement checks the original version. The last one advances it.
+  planEdit({
+    expectedUpdatedAt,
     changes,
-  }: {
-    ownerKey: string;
-    id: string;
-    changes: Partial<Omit<NewMealLog, "id" | "ownerKey" | "createdAt">>;
-  }): PlannedStatement<never> {
-    return planWrite(
-      this.deps.db
-        .updateTable("mealLogs")
-        .set(changes)
-        .where("ownerKey", "=", ownerKey)
-        .where("id", "=", id),
-    );
-  }
-
-  /** The delete comes first, so the new items take the place of the old ones. */
-  planReplaceItems({
-    ownerKey,
-    mealId,
     items,
+    revision,
   }: {
-    ownerKey: string;
-    mealId: string;
-    items: NewMealItem[];
+    expectedUpdatedAt: number;
+    changes: Partial<Omit<NewMealLog, "id" | "ownerKey" | "createdAt">>;
+    items: NewMealItem[] | null;
+    revision: NewMealRevision;
   }): PlannedStatement<never>[] {
     const { db } = this.deps;
+    const { ownerKey, mealId } = revision;
+    const current = db
+      .selectFrom("mealLogs")
+      .select("id")
+      .where("ownerKey", "=", ownerKey)
+      .where("id", "=", mealId)
+      .where("updatedAt", "=", expectedUpdatedAt);
+    const ifCurrent = (row: NewMealItem | NewMealRevision) =>
+      sql`select ${sql.join(Object.values(row))} where exists ${current}`;
     return [
       planWrite(
         db
-          .deleteFrom("mealItems")
-          .where("ownerKey", "=", ownerKey)
-          .where("mealId", "=", mealId),
+          .insertInto("mealRevisions")
+          .columns(Object.keys(revision) as (keyof NewMealRevision)[])
+          .expression(ifCurrent(revision)),
       ),
-      ...items.map((item) =>
-        planQuery(db.insertInto("mealItems").values(item)),
+      ...(items
+        ? [
+            planWrite(
+              db
+                .deleteFrom("mealItems")
+                .where("ownerKey", "=", ownerKey)
+                .where("mealId", "=", mealId)
+                .where((eb) => eb.exists(current)),
+            ),
+            ...items.map((item) =>
+              planWrite(
+                db
+                  .insertInto("mealItems")
+                  .columns(Object.keys(item) as (keyof NewMealItem)[])
+                  .expression(ifCurrent(item)),
+              ),
+            ),
+          ]
+        : []),
+      planWrite(
+        db
+          .updateTable("mealLogs")
+          .set(changes)
+          .where("ownerKey", "=", ownerKey)
+          .where("id", "=", mealId)
+          .where("updatedAt", "=", expectedUpdatedAt),
       ),
     ];
-  }
-
-  planInsertRevision(revision: NewMealRevision): PlannedStatement<never> {
-    return planQuery(this.deps.db.insertInto("mealRevisions").values(revision));
   }
 
   /** Delete an entry and the records of its analysis. The entry goes last, in case the tables get foreign keys. */

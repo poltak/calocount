@@ -159,19 +159,29 @@ export class EntryReadsLogic extends Logic<
     };
   }
 
-  /** Every entry and AI run of the owner as the API sends them, newest first, and the time of the read, for the export. */
   async everything({ ownerKey }: { ownerKey: string }) {
-    const [entries, aiRuns] = await Promise.all([
-      this.deps.storage.entries.listEntriesInRange({
-        ownerKey,
-        from: 0,
-        to: Number.MAX_SAFE_INTEGER,
-      }),
-      this.deps.storage.entries.listAiRuns({ ownerKey }),
+    const { entries } = this.deps.storage;
+    const [ids, aiRuns] = await Promise.all([
+      entries.exportIds({ ownerKey }),
+      entries.listAiRuns({ ownerKey }),
     ]);
+    async function* readEntries() {
+      const pageSize = 1000;
+      for (let start = 0; start < ids.length; start += pageSize) {
+        const page = await entries.listEntriesInRange({
+          ownerKey,
+          from: 0,
+          to: Number.MAX_SAFE_INTEGER,
+          ids: ids.slice(start, start + pageSize).map(({ id }) => id),
+        });
+        for (const entry of page) {
+          yield serialiseEntry(entry);
+        }
+      }
+    }
     return {
       exportedAt: this.deps.services.clock.now(),
-      entries: entries.map(serialiseEntry),
+      entries: readEntries(),
       aiRuns,
     };
   }

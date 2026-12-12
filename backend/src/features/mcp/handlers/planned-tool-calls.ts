@@ -1,3 +1,4 @@
+import { calorieTargetsOfDays } from "@app/common/features/goals/utils/daily-targets";
 import {
   resolveTimeZone,
   zonedCalendar,
@@ -21,7 +22,12 @@ import {
 interface PlannedToolProps {
   logic: Pick<
     BackendLogic,
-    "entryReads" | "plannedEntries" | "savedEntries" | "settings" | "weights"
+    | "cheatDays"
+    | "entryReads"
+    | "plannedEntries"
+    | "savedEntries"
+    | "settings"
+    | "weights"
   >;
 }
 
@@ -68,7 +74,7 @@ export function createPlannedToolCalls({ logic }: PlannedToolProps): {
     date: string;
     timeZone: string;
   }) {
-    const [{ days }, plans, goals] = await Promise.all([
+    const [{ days }, plans, goals, cheatDays] = await Promise.all([
       logic.entryReads.nutritionDays({
         ownerKey,
         startDate: date,
@@ -82,7 +88,13 @@ export function createPlannedToolCalls({ logic }: PlannedToolProps): {
         endDate: date,
       }),
       logic.settings.dailyGoals({ ownerKey }),
+      logic.cheatDays.range({ ownerKey, from: date, to: date }),
     ]);
+    const [target] = calorieTargetsOfDays({
+      dates: [date],
+      dailyGoal: goals.calories,
+      cheatDays,
+    });
     const eatenTotals = days[0]?.totals ?? {
       caloriesKcal: 0,
       proteinG: 0,
@@ -100,7 +112,10 @@ export function createPlannedToolCalls({ logic }: PlannedToolProps): {
       eaten: pick(eatenTotals),
       planned: pick(planned.totals),
       projected: pick(projected),
-      goals: { caloriesKcal: goals.calories, proteinG: protein.targetG },
+      goals: {
+        caloriesKcal: target?.targetKcal ?? goals.calories,
+        proteinG: protein.targetG,
+      },
     };
   }
 

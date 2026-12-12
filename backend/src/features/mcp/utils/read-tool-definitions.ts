@@ -75,6 +75,7 @@ export const GET_NUTRITION_HISTORY_TOOL = {
               type: "object",
               properties: {
                 date: { type: "string", format: "date" },
+                meal_id: { type: "string" },
                 eaten_at: { type: "string", format: "date-time" },
                 request_id: { type: ["string", "null"], format: "uuid" },
                 meal_type: { type: ["string", "null"] },
@@ -113,6 +114,7 @@ export const GET_NUTRITION_HISTORY_TOOL = {
               },
               required: [
                 "date",
+                "meal_id",
                 "eaten_at",
                 "request_id",
                 "meal_type",

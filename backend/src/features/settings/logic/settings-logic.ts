@@ -1,3 +1,4 @@
+import { AppError } from "../../core/errors/app-error.js";
 import { Logic } from "@app/common/features/core/logic/logic";
 import { resolveTimeZone } from "@app/common/features/core/utils/logical-date";
 import {
@@ -146,7 +147,10 @@ export class SettingsLogic extends Logic<SettingsProps, Record<string, never>> {
   }): Promise<SettingsRow> {
     const { storage, atomic, services } = this.deps;
     const existing = await storage.settings.findSettings({ ownerKey });
-    const timestamp = services.clock.now();
+    const timestamp = Math.max(
+      services.clock.now(),
+      (existing?.updatedAt ?? -1) + 1,
+    );
     const goals = {
       dailyCalorieTarget:
         patch.dailyCalorieTarget === undefined
@@ -173,20 +177,27 @@ export class SettingsLogic extends Logic<SettingsProps, Record<string, never>> {
       goals,
       timestamp,
     });
-    await atomic((planning) => [
-      planning.settings.planSaveSettings(row),
-      ...(goalChanged
-        ? [
-            planning.settings.planInsertGoalChange({
+    const [save] = await atomic((planning) =>
+      planning.settings.planSaveSettings({
+        row,
+        existing,
+        goalChange: goalChanged
+          ? {
               id: `goal_${crypto.randomUUID()}`,
               ownerKey,
               changedAt: timestamp,
               ...effectiveGoals(goals),
               createdAt: timestamp,
-            }),
-          ]
-        : []),
-    ]);
+            }
+          : null,
+      }),
+    );
+    if (save?.changes !== 1) {
+      throw new AppError({
+        code: "CONFLICT",
+        message: "The settings changed. Reload them and retry.",
+      });
+    }
     const saved = await storage.settings.findSettings({ ownerKey });
     if (!saved) {
       throw new Error("The settings were not saved.");

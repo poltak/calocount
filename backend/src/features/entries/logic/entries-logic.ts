@@ -15,7 +15,6 @@ import {
   buildEntryRows,
   buildItemRows,
   snapshotOf,
-  totalsOf,
 } from "../utils/entry-rows.js";
 import { downloadExternalPhoto } from "../utils/external-photo.js";
 import { buildExternalEntryRows } from "../utils/external-entry-rows.js";
@@ -35,6 +34,11 @@ interface StoredPhoto {
   photoSizeBytes: number;
 }
 
+const EDIT_CONFLICT = {
+  code: "CONFLICT",
+  message: "The entry changed. Reload it and retry.",
+} as const;
+
 const PHOTO_NOT_FOUND = {
   code: "NOT_FOUND",
   message: "Photo not found.",
@@ -53,7 +57,7 @@ export class EntriesLogic extends Logic<EntriesProps, Record<string, never>> {
 
   /**
    * The photo goes into the bucket before the entry is saved, because the
-   * entry points at its key. When the save fails, the new object goes again.
+   * entry points at its key. A later read can fail after the commit.
    */
   async create({
     ownerKey,
@@ -71,7 +75,7 @@ export class EntriesLogic extends Logic<EntriesProps, Record<string, never>> {
     try {
       return await this.insert({ ownerKey, input: { ...input, ...stored } });
     } catch (error) {
-      await this.discardPhoto(stored.photoKey);
+      await this.discardPhoto(ownerKey, stored.photoKey);
       throw error;
     }
   }
@@ -100,16 +104,24 @@ export class EntriesLogic extends Logic<EntriesProps, Record<string, never>> {
     id,
     patch,
     photo,
+    expectedUpdatedAt,
   }: {
     ownerKey: string;
     id: string;
     patch: EntryPatch;
+    expectedUpdatedAt?: number;
     photo: PhotoUpload | null;
   }): Promise<{ entry: MealWithItems; photoDeleted: boolean | undefined }> {
     const before = await this.deps.storage.entries.findEntry({ ownerKey, id });
     if (!before) {
       // Checked before the upload, so that no object is left for an entry that is not there.
       throw new AppError(NOT_FOUND);
+    }
+    if (
+      expectedUpdatedAt !== undefined &&
+      expectedUpdatedAt !== before.meal.updatedAt
+    ) {
+      throw new AppError(EDIT_CONFLICT);
     }
     if (!photo) {
       return {
@@ -128,7 +140,7 @@ export class EntriesLogic extends Logic<EntriesProps, Record<string, never>> {
     try {
       entry = await this.saveUpdate({ ownerKey, id, patch, before, stored });
     } catch (error) {
-      await this.discardPhoto(stored.photoKey);
+      await this.discardPhoto(ownerKey, stored.photoKey);
       throw error;
     }
     // A copy of the entry may still use the old photo.
@@ -154,61 +166,57 @@ export class EntriesLogic extends Logic<EntriesProps, Record<string, never>> {
     stored: StoredPhoto | null;
   }): Promise<MealWithItems> {
     const { atomic, services } = this.deps;
-    const timestamp = services.clock.now();
+    const timestamp = Math.max(services.clock.now(), before.meal.updatedAt + 1);
     const revisionSource = patch.revisionSource ?? "dashboard";
     const replacement = patch.items
       ? buildItemRows({ items: patch.items, ownerKey, mealId: id, timestamp })
       : null;
     const items = replacement?.rows ?? before.items;
-    const totals = replacement?.totals ?? totalsOf(before.items);
     const changes = {
-      consumedAt: patch.consumedAt ?? before.meal.consumedAt,
-      source: patch.source ?? before.meal.source,
-      caption: patch.caption?.trim() ?? before.meal.caption,
-      mealType:
-        patch.mealType === undefined ? before.meal.mealType : patch.mealType,
-      status: patch.status ?? before.meal.status,
-      totalCalories: totals.calories,
-      totalProteinG: totals.proteinG,
-      totalCarbsG: totals.carbsG,
-      totalFatG: totals.fatG,
-      confidence:
-        patch.confidence === undefined
-          ? before.meal.confidence
-          : patch.confidence,
-      assumptionsJson:
-        patch.assumptions === undefined
-          ? before.meal.assumptionsJson
-          : JSON.stringify(patch.assumptions),
-      notes: patch.notes === undefined ? before.meal.notes : patch.notes,
+      ...(patch.consumedAt !== undefined && { consumedAt: patch.consumedAt }),
+      ...(patch.source !== undefined && { source: patch.source }),
+      ...(patch.caption !== undefined && { caption: patch.caption.trim() }),
+      ...(patch.mealType !== undefined && { mealType: patch.mealType }),
+      ...(patch.status !== undefined && { status: patch.status }),
+      ...(replacement && {
+        totalCalories: replacement.totals.calories,
+        totalProteinG: replacement.totals.proteinG,
+        totalCarbsG: replacement.totals.carbsG,
+        totalFatG: replacement.totals.fatG,
+      }),
+      ...(patch.confidence !== undefined && { confidence: patch.confidence }),
+      ...(patch.assumptions !== undefined && {
+        assumptionsJson: JSON.stringify(patch.assumptions),
+      }),
+      ...(patch.notes !== undefined && { notes: patch.notes }),
       ...stored,
       updatedAt: timestamp,
     };
-    await atomic((planning) => [
-      planning.entries.planUpdateEntry({ ownerKey, id, changes }),
-      ...(replacement
-        ? planning.entries.planReplaceItems({
-            ownerKey,
-            mealId: id,
-            items: replacement.rows,
-          })
-        : []),
-      planning.entries.planInsertRevision({
-        id: newId("revision"),
-        mealId: id,
-        ownerKey,
-        source: revisionSource,
-        beforeJson: JSON.stringify(before),
-        afterJson: JSON.stringify({
-          meal: { ...before.meal, ...changes },
-          items,
-        }),
-        reason:
-          patch.reason?.trim() ||
-          (revisionSource === "dashboard" ? "edit" : "correction"),
-        createdAt: timestamp,
+    const results = await atomic((planning) =>
+      planning.entries.planEdit({
+        expectedUpdatedAt: before.meal.updatedAt,
+        changes,
+        items: replacement?.rows ?? null,
+        revision: {
+          id: newId("revision"),
+          mealId: id,
+          ownerKey,
+          source: revisionSource,
+          beforeJson: JSON.stringify(before),
+          afterJson: JSON.stringify({
+            meal: { ...before.meal, ...changes },
+            items,
+          }),
+          reason:
+            patch.reason?.trim() ||
+            (revisionSource === "dashboard" ? "edit" : "correction"),
+          createdAt: timestamp,
+        },
       }),
-    ]);
+    );
+    if (results.at(-1)?.changes !== 1) {
+      throw new AppError(EDIT_CONFLICT);
+    }
     return this.read({ ownerKey, id });
   }
 
@@ -302,7 +310,7 @@ export class EntriesLogic extends Logic<EntriesProps, Record<string, never>> {
       });
     } catch (error) {
       for (const { photoKey } of stored.values()) {
-        await this.discardPhoto(photoKey);
+        await this.discardPhoto(ownerKey, photoKey);
       }
       throw error;
     }
@@ -360,7 +368,7 @@ export class EntriesLogic extends Logic<EntriesProps, Record<string, never>> {
       const photo = stored.get(requestId);
       if (photo && !saved) {
         // Another call saved the meal first, so this object has no entry.
-        await this.discardPhoto(photo.photoKey);
+        await this.discardPhoto(ownerKey, photo.photoKey);
       }
       stored.delete(requestId);
       outcomes.push({
@@ -529,9 +537,13 @@ export class EntriesLogic extends Logic<EntriesProps, Record<string, never>> {
   }
 
   /** Remove an object that no entry points at. A failure must not hide the error that came first. */
-  private async discardPhoto(photoKey: string): Promise<void> {
+  private async discardPhoto(
+    ownerKey: string,
+    photoKey: string,
+  ): Promise<void> {
     try {
-      await this.deps.storage.entriesPhotos.delete(photoKey);
+      // The batch can commit before a response read fails.
+      await this.deleteUnlinkedPhoto({ ownerKey, photoKey });
     } catch (error) {
       this.deps.services.logger.warn("A new photo could not be removed", {
         photoKey,

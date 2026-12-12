@@ -1,3 +1,4 @@
+import { AppError } from "../../core/errors/app-error.js";
 import { ExternalPhotoError, proteinGoalOfDay } from "../../entries/types.js";
 import type {
   AppConfig,
@@ -195,6 +196,7 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
     } = await logic.entries.update({
       ownerKey,
       id: existing.meal.id,
+      expectedUpdatedAt: existing.meal.updatedAt,
       patch: entryPatchOf({ existing, correction: correction.patch }),
       photo: null,
     });
@@ -455,6 +457,9 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
     try {
       result = await tool.run({ ownerKey, args: toolArguments });
     } catch (error) {
+      if (error instanceof AppError && error.code === "CONFLICT") {
+        return toolErrorResult("meal_changed", error.message);
+      }
       if (
         error instanceof McpToolError ||
         error instanceof ExternalPhotoError

@@ -11,13 +11,6 @@ import type {
   SettingsRow,
 } from "./types.js";
 
-/** A second save leaves these as the first save made them. */
-const KEPT_COLUMNS: ReadonlySet<string> = new Set([
-  "id",
-  "ownerKey",
-  "createdAt",
-]);
-
 /** The settings row of the owner, and the record of its goal changes. */
 export class SettingsStorage {
   constructor(private readonly deps: BackendStorageProps) {}
@@ -54,22 +47,46 @@ export class SettingsStorage {
     return rows.toReversed();
   }
 
-  /** The owner has one row. A second save changes the values and keeps the ID and the creation time. */
-  planSaveSettings(settings: NewSettings): PlannedStatement<never> {
+  planSaveSettings({
+    row,
+    existing,
+    goalChange,
+  }: {
+    row: NewSettings;
+    existing: SettingsRow | undefined;
+    goalChange: NewGoalChange | null;
+  }): PlannedStatement<never>[] {
+    const { db } = this.deps;
     const changes = Object.fromEntries(
-      Object.entries(settings).filter(([column]) => !KEPT_COLUMNS.has(column)),
+      Object.entries(row).filter(
+        ([key, value]) =>
+          existing && value !== existing[key as keyof SettingsRow],
+      ),
     ) as Partial<NewSettings>;
-    return planWrite(
-      this.deps.db
-        .insertInto("settings")
-        .values(settings)
-        .onConflict((conflict) =>
-          conflict.column("ownerKey").doUpdateSet(changes),
+    const save = existing
+      ? db
+          .updateTable("settings")
+          .set(changes)
+          .where("ownerKey", "=", row.ownerKey)
+          .where("updatedAt", "=", existing.updatedAt)
+      : db
+          .insertInto("settings")
+          .values(row)
+          .onConflict((conflict) => conflict.column("ownerKey").doNothing());
+    const statements = [planWrite(save)];
+    if (goalChange) {
+      // changes() belongs to the preceding save in this atomic batch.
+      statements.push(
+        planWrite(
+          db
+            .insertInto("goalChanges")
+            .columns(Object.keys(goalChange) as (keyof NewGoalChange)[])
+            .expression(
+              sql`select ${sql.join(Object.values(goalChange))} where changes() = 1`,
+            ),
         ),
-    );
-  }
-
-  planInsertGoalChange(change: NewGoalChange): PlannedStatement<never> {
-    return planWrite(this.deps.db.insertInto("goalChanges").values(change));
+      );
+    }
+    return statements;
   }
 }

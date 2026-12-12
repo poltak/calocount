@@ -32,7 +32,7 @@ interface ExportedEntry {
 }
 
 export interface ExportData {
-  entries: ExportedEntry[];
+  entries: AsyncIterable<ExportedEntry>;
   plannedEntries: unknown[];
   cheatDays: unknown[];
   settings: unknown;
@@ -55,7 +55,7 @@ function csvLine(values: unknown[]): string {
   return `${values.map(csvCell).join(",")}\n`;
 }
 
-function* csvChunks({ entries }: ExportData): Generator<string> {
+async function* csvChunks({ entries }: ExportData): AsyncGenerator<string> {
   yield csvLine([
     "meal_id",
     "consumed_at",
@@ -75,7 +75,7 @@ function* csvChunks({ entries }: ExportData): Generator<string> {
     "item_fat_g",
     ...TRACKED_KEYS,
   ]);
-  for (const entry of entries) {
+  for await (const entry of entries) {
     const base = [
       entry.id,
       new Date(entry.consumedAt).toISOString(),
@@ -106,7 +106,10 @@ function* csvChunks({ entries }: ExportData): Generator<string> {
   }
 }
 
-function* jsonChunks(data: ExportData, exportedAt: Date): Generator<string> {
+async function* jsonChunks(
+  data: ExportData,
+  exportedAt: Date,
+): AsyncGenerator<string> {
   yield `${JSON.stringify({
     exportedAt: exportedAt.toISOString(),
     plannedEntries: data.plannedEntries,
@@ -116,11 +119,10 @@ function* jsonChunks(data: ExportData, exportedAt: Date): Generator<string> {
     goalChanges: data.goalChanges,
     aiRuns: data.aiRuns,
   }).slice(0, -1)},"meals":[`;
-  for (const [index, entry] of data.entries.entries()) {
-    if (index > 0) {
-      yield ",";
-    }
-    yield JSON.stringify(entry);
+  let separator = "";
+  for await (const entry of data.entries) {
+    yield separator + JSON.stringify(entry);
+    separator = ",";
   }
   yield "]}\n";
 }
@@ -138,16 +140,16 @@ export function exportStream({
   const chunks =
     format === "csv" ? csvChunks(data) : jsonChunks(data, exportedAt);
   return new ReadableStream({
-    pull(controller) {
-      const next = chunks.next();
+    async pull(controller) {
+      const next = await chunks.next();
       if (next.done) {
         controller.close();
       } else {
         controller.enqueue(encoder.encode(next.value));
       }
     },
-    cancel() {
-      chunks.return(undefined);
+    async cancel() {
+      await chunks.return(undefined);
     },
   });
 }
