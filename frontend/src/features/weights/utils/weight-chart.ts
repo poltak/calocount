@@ -21,7 +21,7 @@ export function showWeightDateLabel({
   if (!allTime) {
     return showTrendDateLabel(index, total);
   }
-  const step = Math.max(1, Math.ceil(total / 6));
+  const step = Math.max(1, Math.ceil(total / (total > 365 ? 4 : 6)));
   return (
     index === total - 1 || (index % step === 0 && total - 1 - index >= step / 2)
   );

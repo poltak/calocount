@@ -32,6 +32,9 @@ script, and checks only what that client gets back.
 condition by real means, and to record the control. Calocount's fixture in
 `frontend/src/features/core/black-box-tests/black-box-test.ts` adds:
 
+- `recordEarlierWeight({ date, weightKg })` saves an older record through
+  the owner API. Use it for long histories. The calendar stops at the first
+  month with data. A new log cannot jump to a previous year.
 - `returnToTab(page)`: the owner looks at another tab of the same window and
   comes back. A headless browser keeps each tab visible, and Chrome DevTools
   has no control of the visibility, so no real switch fires the

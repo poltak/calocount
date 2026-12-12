@@ -5,7 +5,7 @@ import {
   seedThroughApi,
 } from "../../core/tests/browser/screens.js";
 import { CheatDayPageObject } from "./cheat-day-page-object.js";
-import { fullDayLabel, TodayPageObject } from "./today-page-object.js";
+import { daysAgo, fullDayLabel, TodayPageObject } from "./today-page-object.js";
 
 const DAY_MS = 86_400_000;
 const OWNER = { route: "/owner", url: "/owner", contentRoot: "#root" };
@@ -69,6 +69,32 @@ async function seedPlan(
     entry: { caption: name, items: [{ name, calories, proteinG }] },
   });
 }
+
+test("weight history across years", async ({ page, recordEarlierWeight }) => {
+  await recordEarlierWeight({ date: daysAgo(365), weightKg: 70 });
+  const today = new TodayPageObject(page);
+  await today.goto();
+  await today.saveWeight(70, { editing: false });
+  await captureScreens(page, [
+    {
+      ...OWNER,
+      state: "weight-years",
+      steps: [
+        {
+          role: "combobox",
+          name: "Weight trend range",
+          action: "selectOption",
+          option: "All time",
+        },
+        {
+          role: "button",
+          name: `${fullDayLabel(daysAgo(0)).replace(/^[^,]+, /, "")}: 70 kilograms`,
+          action: "focus",
+        },
+      ],
+    },
+  ]);
+});
 
 test("dashboard with plans", async ({ page }) => {
   const today = dayIn({ timeZone: "UTC", offsetDays: 0 });

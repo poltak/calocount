@@ -38,6 +38,10 @@ interface BlackBoxOptions {
 }
 
 interface BlackBoxFixtures {
+  recordEarlierWeight: (input: {
+    date: Date;
+    weightKg: number;
+  }) => Promise<void>;
   watchPage: (page: Page) => Promise<Page>;
   /** The code that saves the first passkey of a new instance. */
   setupCode: string;
@@ -148,6 +152,20 @@ export const test = base.extend<BlackBoxOptions & BlackBoxFixtures>({
       await page.evaluate(() => {
         globalThis.document.dispatchEvent(new Event("visibilitychange"));
       });
+    });
+  },
+  recordEarlierWeight: async ({ page }, provide) => {
+    await provide(async ({ date, weightKg }) => {
+      const origin = new URL(page.url()).origin;
+      const response = await page.request.put(`${origin}/api/weights`, {
+        data: { logicalDate: date.toISOString().slice(0, 10), weightKg },
+        headers: { origin },
+      });
+      if (!response.ok()) {
+        throw new Error(
+          `Could not record the earlier weight (${response.status()}).`,
+        );
+      }
     });
   },
   watchPage: async ({}, provide) => {

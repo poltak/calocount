@@ -3,7 +3,10 @@ import { ChartFrame } from "../../core/ui/chart-frame.js";
 import { ChartPanel } from "../../core/ui/chart-panel.js";
 import { TrendRangeSelect } from "../../core/ui/trend-range-select.js";
 import type { TrendRange } from "../../core/utils/trend-range.js";
-import { trendDateLabel } from "../../core/utils/dashboard-format.js";
+import {
+  fullDateLabel,
+  trendDateLabel,
+} from "../../core/utils/dashboard-format.js";
 import {
   buildWeightChart,
   formatWeight,
@@ -46,6 +49,8 @@ export function WeightTrendPanel({
   });
   const { days, ticks, rawSegments, averageLine, weeklyChange, latestAverage } =
     chart;
+  const showYear = days.length > 365;
+  const dateLabel = showYear ? fullDateLabel : trendDateLabel;
   return (
     <ChartPanel
       id="weight"
@@ -144,7 +149,7 @@ export function WeightTrendPanel({
           }
           columns={days.map((day, index) => ({
             key: day.date,
-            label: trendDateLabel(day.date),
+            label: showYear ? day.date.slice(0, 7) : trendDateLabel(day.date),
             showLabel: showWeightDateLabel({
               index,
               total: days.length,
@@ -152,12 +157,11 @@ export function WeightTrendPanel({
             }),
             ariaLabel:
               day.value === null
-                ? `${trendDateLabel(day.date)}: no weight recorded`
-                : `${trendDateLabel(day.date)}: ${formatWeight(day.value)} kilograms`,
-            tooltip:
-              day.value === null
-                ? "No record"
-                : `${formatWeight(day.value)} kg`,
+                ? `${dateLabel(day.date)}: no weight recorded`
+                : `${dateLabel(day.date)}: ${formatWeight(day.value)} kilograms`,
+            tooltip: `${showYear ? day.date + "\n" : ""}${
+              day.value === null ? "No record" : `${formatWeight(day.value)} kg`
+            }`,
             selected: day.date === selectedDate,
             content: day.value !== null && (
               <span

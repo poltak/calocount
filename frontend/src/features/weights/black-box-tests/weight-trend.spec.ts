@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import { test } from "../../core/black-box-tests/black-box-test.js";
 import {
   daysAgo,
+  fullDayLabel,
   shortDayLabel,
   TodayPageObject,
 } from "../../entries/black-box-tests/today-page-object.js";
@@ -61,6 +62,30 @@ test.describe("the weight trend", () => {
 
     await expect(today.trendDays("Weight trend")).toHaveCount(30);
     await expect(today.trendRange("Weight trend")).toHaveValue("30");
+  });
+
+  test("should distinguish equal weights one year apart", async ({
+    page,
+    recordEarlierWeight,
+  }) => {
+    const today = new TodayPageObject(page);
+    await recordEarlierWeight({ date: daysAgo(365), weightKg: 70 });
+    await today.goto();
+    await today.saveWeight(70, { editing: false });
+    await page.reload();
+    await today.trendRange("Weight trend").selectOption({ label: "All time" });
+
+    const records = today.trendDays("Weight trend", /: 70 kilograms$/);
+    await expect(records).toHaveCount(2);
+    for (const [index, date] of [daysAgo(365), daysAgo(0)].entries()) {
+      const label = fullDayLabel(date).replace(/^[^,]+, /, "");
+      await expect(records.nth(index)).toHaveAccessibleName(
+        `${label}: 70 kilograms`,
+      );
+      await expect(records.nth(index)).toContainText(
+        date.toISOString().slice(0, 10),
+      );
+    }
   });
 
   test("should say that no weight is recorded for All time, with no weight yet", async ({
