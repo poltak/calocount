@@ -100,8 +100,9 @@ test.describe("the owner plans meals", () => {
     await expect(planned.plan("Pasta")).toBeHidden();
     await expect(planned.plannedPanel).toContainText("Planned 1");
     await page.reload();
-    await expect(planned.plan("Pasta")).toBeHidden();
     await expect(planned.plan("Salad")).toBeVisible();
+    await expect(planned.plannedPanel).toContainText("Planned 1");
+    await expect(planned.plan("Pasta")).toBeHidden();
   });
 
   test("should plan tomorrow from the date strip without changing today", async ({

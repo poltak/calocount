@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 
 test.describe("public meal photos", () => {
   test("should refuse unknown and invalid IDs", async ({
@@ -39,7 +39,7 @@ test.describe("public meal photos", () => {
         {
           multipart: {
             payload: JSON.stringify({
-              consumedAt: Date.now() - daysAgo * 86400000,
+              consumedAt: TEST_TIME - daysAgo * 86400000,
               mealType: "lunch",
               source: "dashboard",
               status: "complete",

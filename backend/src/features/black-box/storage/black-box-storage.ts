@@ -1,3 +1,4 @@
+import type { PhotoBucket } from "../../entries/storage/types.js";
 import { sql } from "kysely";
 import {
   planRaw,
@@ -12,7 +13,22 @@ function quoteName(name: string): string {
 
 /** The deletes of the reset route for the black-box tests. */
 export class BlackBoxStorage {
-  constructor(private readonly deps: BackendStorageProps) {}
+  constructor(
+    private readonly deps: BackendStorageProps & { photoBucket: PhotoBucket },
+  ) {}
+
+  async clearPhotos() {
+    const { photoBucket } = this.deps;
+    for (;;) {
+      const page = await photoBucket.list({ prefix: "", limit: 100 });
+      if (page.objects.length) {
+        await photoBucket.delete(page.objects.map(({ key }) => key));
+      }
+      if (!page.truncated) {
+        return;
+      }
+    }
+  }
 
   /** Each table of the app. The migration record and the system tables stay out. */
   async listTableNames(): Promise<string[]> {

@@ -14,7 +14,7 @@
 // foreground until Playwright stops it, and prints `READY_LINE` when each
 // Worker answers. The state is in `.wrangler/black-box/`, which Git ignores.
 import { execFileSync } from "node:child_process";
-import { cpSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import {
@@ -53,45 +53,70 @@ if (!values["skip-build"]) {
   execFileSync("pnpm", ["run", "build"], { cwd: root, stdio: "inherit" });
 }
 // The migrations run one time. Each Worker gets a copy of the migrated state.
-const migrated = path.join(STATE_DIRECTORY, "migrated");
+mkdirSync(STATE_DIRECTORY, { recursive: true });
+const runDirectory = mkdtempSync(path.join(STATE_DIRECTORY, "run-"));
+process.on("exit", () =>
+  rmSync(runDirectory, { recursive: true, force: true, maxRetries: 3 }),
+);
+const migrated = path.join(runDirectory, "migrated");
 prepareState({ persistTo: migrated });
 const workers = [];
-for (let index = 0; index < workerCount; index += 1) {
-  const persistTo = path.join(STATE_DIRECTORY, String(index));
-  cpSync(migrated, persistTo, { recursive: true });
-  const worker = startWorker({
-    port: firstPort + index,
-    // Two Workers on the default inspector port do not start.
-    inspectorPort: await freePort(),
-    persistTo,
-    vars: {
-      CALOCOUNT_SETUP_CODE: BLACK_BOX_SETUP_CODE,
-      CALOCOUNT_OWNER_KEY: "default",
-      // Turns on the reset route. Only this script sets it.
-      CALOCOUNT_BLACK_BOX: "true",
-    },
-  });
-  worker.on("exit", (code) => {
-    console.error(`black-box-next: Worker ${index} stopped (${code})`);
-    stop(code ?? 1);
-  });
-  workers.push(worker);
-}
-
-function stop(code) {
-  for (const worker of workers) {
-    stopWorker(worker);
+let stopping = false;
+async function stop(code) {
+  if (stopping) {
+    return;
   }
+  stopping = true;
+  await Promise.all(
+    workers.map(
+      (worker) =>
+        new Promise((resolve) => {
+          if (worker.exitCode !== null || worker.signalCode !== null) {
+            return resolve();
+          }
+          worker.once("exit", resolve);
+          stopWorker(worker);
+        }),
+    ),
+  );
   process.exit(code);
 }
 process.on("SIGTERM", () => stop(0));
 process.on("SIGINT", () => stop(0));
-
-await Promise.all(
-  workers.map((_, index) =>
-    waitForUrl({
-      url: `http://localhost:${firstPort + index}/api/auth/status`,
-    }),
-  ),
-);
-console.log(READY_LINE);
+try {
+  for (let index = 0; index < workerCount; index += 1) {
+    const persistTo = path.join(runDirectory, String(index));
+    cpSync(migrated, persistTo, { recursive: true });
+    const worker = startWorker({
+      port: firstPort + index,
+      // Two Workers on the default inspector port do not start.
+      inspectorPort: await freePort(),
+      persistTo,
+      vars: {
+        CALOCOUNT_SETUP_CODE: BLACK_BOX_SETUP_CODE,
+        CALOCOUNT_OWNER_KEY: "default",
+        // Turns on the reset route. Only this script sets it.
+        CALOCOUNT_BLACK_BOX: "true",
+      },
+    });
+    worker.on("exit", (code) => {
+      if (stopping) {
+        return;
+      }
+      console.error(`black-box-next: Worker ${index} stopped (${code})`);
+      stop(code ?? 1);
+    });
+    workers.push(worker);
+  }
+  await Promise.all(
+    workers.map((_, index) =>
+      waitForUrl({
+        url: `http://localhost:${firstPort + index}/api/auth/status`,
+      }),
+    ),
+  );
+  console.log(READY_LINE);
+} catch (error) {
+  console.error(error);
+  await stop(1);
+}

@@ -44,6 +44,23 @@ condition by real means, and to record the control. Calocount's fixture in
   a second browser context with the session of `page` and the given
   timezone, and closes it after the test.
 
+The fixture sets the browser and the local test Worker to `TEST_TIME`.
+Import that value from the test fixture for checks that depend on today.
+All pages in one test report uncaught errors to the same list. A reset
+clears the test database and the local photo bucket.
+
+## Full app test controls
+
+The two app clocks start at the same fixed instant. Advance each clock
+explicitly when a test crosses midnight or a time limit.
+
+The Node test backend provides `databaseControls.holdNextBatch()`. Wait for
+`reached` before the competing write. Call `release()` in a `finally` block.
+Use `failNextReadAfterBatch()` to fail one SELECT after a successful commit.
+Both controls leave the actual SQL and transaction in place.
+`seedMealHistory(count)` fills a fresh database for the large export check.
+Use the API for ordinary test data.
+
 ## Clickable cards
 
 A card that acts as one control uses a stretched button: a native `<button>`

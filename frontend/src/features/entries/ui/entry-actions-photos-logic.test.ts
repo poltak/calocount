@@ -89,7 +89,9 @@ describe("EntryActionsLogic photo tests", () => {
 
     await app.logic.copyEntryToToday({ entry: view, today: todayKey(app) });
     await app.logic.duplicateEntry({ entry: view });
-    const [original, ...copies] = await readMeals(app);
+    const rows = await readMeals(app);
+    const original = rows.find((row) => row.id === id);
+    const copies = rows.filter((row) => row.id !== id);
     expect(copies).toHaveLength(2);
     expect(copies.map((copy) => copy.photoKey)).toEqual([
       original?.photoKey,

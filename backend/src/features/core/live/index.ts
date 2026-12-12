@@ -9,6 +9,7 @@ import {
 } from "../services/cloudflare-images-service.js";
 import { FetchPhotoDownloadService } from "../services/fetch-photo-download-service.js";
 import { JsonLoggerService } from "../services/json-logger-service.js";
+import { FakeClockService } from "../services/fake-clock-service.js";
 import { SystemClockService } from "../services/system-clock-service.js";
 import type { App } from "../types.js";
 import { readLiveConfig, readLogLevel, type WorkerVars } from "./config.js";
@@ -36,17 +37,20 @@ export function createApp({
   writeLogLine: (line: string) => void;
 }): App {
   const binding = env.DB;
+  const config = readLiveConfig(env);
   return composeApp({
     binding,
     db: createDatabase({ binding }),
     photoBucket: env.PHOTOS,
-    config: readLiveConfig(env),
+    config,
     services: {
       logger: new JsonLoggerService({
         minLevel: readLogLevel(env),
         write: writeLogLine,
       }),
-      clock: new SystemClockService(),
+      clock: config.blackBox
+        ? new FakeClockService()
+        : new SystemClockService(),
       passkeys: new SimpleWebAuthnService(),
       images: new CloudflareImagesService(env.IMAGES),
       photoDownload: new FetchPhotoDownloadService(),

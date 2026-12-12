@@ -51,7 +51,7 @@ function createStorage({
 }: Pick<ComposeAppProps, "db" | "photoBucket">): BackendStorage {
   return {
     auth: new AuthStorage({ db }),
-    blackBox: new BlackBoxStorage({ db }),
+    blackBox: new BlackBoxStorage({ db, photoBucket }),
     cheatDays: new CheatDaysStorage({ db }),
     entries: new EntriesStorage({ db }),
     health: new HealthStorage({ db }),

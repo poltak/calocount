@@ -3,6 +3,7 @@
 // The Playwright documentation names the second parameter of a fixture `use`.
 // Here it is `provide`, because lint takes `use` for the React hook.
 
+import { TEST_TIME } from "@app/common/features/core/utils/test-time";
 import {
   expect,
   type Browser,
@@ -12,6 +13,8 @@ import {
 } from "@playwright/test";
 import { test as base } from "../tests/browser/worker-origin.js";
 import { PasskeySignInPageObject } from "../../auth/black-box-tests/passkey-sign-in-page-object.js";
+
+export { TEST_TIME };
 
 /** The setup code of the Worker in `scripts/black-box-next.mjs`. */
 const SETUP_CODE = "black-box-setup-code";
@@ -35,6 +38,7 @@ interface BlackBoxOptions {
 }
 
 interface BlackBoxFixtures {
+  watchPage: (page: Page) => Promise<Page>;
   /** The code that saves the first passkey of a new instance. */
   setupCode: string;
   /** A page in a second browser, with no session: a visitor of the app. */
@@ -146,7 +150,16 @@ export const test = base.extend<BlackBoxOptions & BlackBoxFixtures>({
       });
     });
   },
-  pageInTimeZone: async ({ browser, baseURL }, provide) => {
+  watchPage: async ({}, provide) => {
+    const errors: Error[] = [];
+    await provide(async (page) => {
+      page.on("pageerror", (error) => errors.push(error));
+      await page.clock.setFixedTime(TEST_TIME);
+      return page;
+    });
+    expect(errors, "Uncaught page errors").toEqual([]);
+  },
+  pageInTimeZone: async ({ browser, baseURL, watchPage }, provide) => {
     const contexts: BrowserContext[] = [];
     await provide(async ({ page, timezoneId }) => {
       const context = await browser.newContext({
@@ -155,41 +168,35 @@ export const test = base.extend<BlackBoxOptions & BlackBoxFixtures>({
         storageState: await page.context().storageState(),
       });
       contexts.push(context);
-      return context.newPage();
+      return watchPage(await context.newPage());
     });
     for (const context of contexts) {
       await context.close();
     }
   },
   page: async (
-    { page, browser, baseURL, authenticated, passkeyDevice },
+    { page, browser, baseURL, authenticated, passkeyDevice, watchPage },
     provide,
   ) => {
     if (passkeyDevice || authenticated) {
       await addPasskeyDevice(page);
     }
     await resetApp({ browser, origin: baseURL ?? "" });
-    const uncaughtErrors: Error[] = [];
-    page.on("pageerror", (error) => uncaughtErrors.push(error));
+    await watchPage(page);
     if (authenticated) {
       await signInAsOwner(page);
     }
 
     await provide(page);
-
-    expect(
-      uncaughtErrors,
-      "Normal use must not cause an error that no code caught",
-    ).toEqual([]);
   },
-  otherDevicePage: async ({ browser, baseURL, page }, provide) => {
+  otherDevicePage: async ({ browser, baseURL, page, watchPage }, provide) => {
     // `page` first, so that the other device sees the same backend.
     void page;
     const context = await browser.newContext({
       ...(baseURL === undefined ? {} : { baseURL }),
       timezoneId: "UTC",
     });
-    const device = await context.newPage();
+    const device = await watchPage(await context.newPage());
     const passkeys = await addPasskeyDevice(device);
     await provide(device);
     // While the virtual passkey device is attached, Chromium may not end
@@ -198,14 +205,14 @@ export const test = base.extend<BlackBoxOptions & BlackBoxFixtures>({
     await passkeys.detach().catch(() => {});
     await context.close();
   },
-  visitorPage: async ({ browser, baseURL, page }, provide) => {
+  visitorPage: async ({ browser, baseURL, page, watchPage }, provide) => {
     // `page` first, so that the visitor sees the same backend.
     void page;
     const context = await browser.newContext({
       ...(baseURL === undefined ? {} : { baseURL }),
       timezoneId: "UTC",
     });
-    const visitor = await context.newPage();
+    const visitor = await watchPage(await context.newPage());
     await provide(visitor);
     await context.close();
   },

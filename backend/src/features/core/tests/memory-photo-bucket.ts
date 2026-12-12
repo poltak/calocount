@@ -18,6 +18,8 @@ type Operation = "put" | "delete" | "list";
  * make the next operation fail, as a bucket does when R2 has an outage.
  */
 export class MemoryPhotoBucket implements PhotoBucket {
+  constructor(private readonly clock: { now(): number }) {}
+
   private readonly objects = new Map<string, StoredObject>();
   private readonly failures: Operation[] = [];
   private readonly issuedCursors = new Set<string>();
@@ -90,7 +92,7 @@ export class MemoryPhotoBucket implements PhotoBucket {
       bytes,
       contentType: options?.httpMetadata?.contentType,
       // The time of the machine: a test that needs another time uses `seed`.
-      uploaded: new Date(),
+      uploaded: new Date(this.clock.now()),
       etag: this.nextEtag(),
     });
     return Promise.resolve({ size: bytes.byteLength });

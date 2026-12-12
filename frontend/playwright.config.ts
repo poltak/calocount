@@ -17,6 +17,7 @@ const webServer = {
   // The script prints this line when each Worker answers.
   wait: { stdout: /black-box-next: each Worker answers/ },
   reuseExistingServer: false,
+  gracefulShutdown: { signal: "SIGTERM" as const, timeout: 10000 },
   // The first run builds the backend and the frontend.
   timeout: 300_000,
 };

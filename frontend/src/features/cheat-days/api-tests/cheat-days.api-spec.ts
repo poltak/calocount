@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 
 interface CalorieTarget {
   date: string;
@@ -8,7 +8,7 @@ interface CalorieTarget {
 }
 
 function dateOffset(daysBefore: number) {
-  return new Date(Date.now() - daysBefore * 86_400_000)
+  return new Date(TEST_TIME - daysBefore * 86_400_000)
     .toISOString()
     .slice(0, 10);
 }

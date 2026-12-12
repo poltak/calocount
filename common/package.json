@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./features/core/utils/test-time": {
+      "types": "./dist/features/core/utils/test-time.d.ts",
+      "default": "./dist/features/core/utils/test-time.js"
+    },
     "./features/core/events/event-emitter": {
       "types": "./dist/features/core/events/event-emitter.d.ts",
       "default": "./dist/features/core/events/event-emitter.js"

@@ -132,7 +132,7 @@ export default defineConfig(({ mode }) => {
       // Enabled by the `test` script. See docs/agents/testing.md (Coverage).
       coverage: {
         provider: "v8",
-        reporter: ["text"],
+        reporter: ["text", "json-summary"],
         // The same tests measure the backend. Source maps point its build output
         // back to its source files.
         allowExternal: true,
@@ -140,9 +140,17 @@ export default defineConfig(({ mode }) => {
           "src/features/**/*.ts",
           "**/backend/dist/features/**",
           "**/backend/src/features/**",
+          "**/common/dist/features/**",
+          "**/common/src/features/**",
         ],
         exclude: [
           "**/*.test.*",
+          "**/*.d.ts",
+          "**/api-tests/**",
+          "**/test-time.*",
+          "**/fake-*-service.*",
+          "**/*-test-helpers.ts",
+          "**/*-test-setup.ts",
           // Playwright runs these, so Vitest measures none of their code.
           "**/black-box-tests/**",
           "**/features/core/tests/**",

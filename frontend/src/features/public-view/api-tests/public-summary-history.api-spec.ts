@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 
 const DAY_MS = 86_400_000;
 
@@ -65,7 +65,7 @@ test.describe("public summary history", () => {
     await ownerRequest.patch(`${apiOrigin}/api/settings`, {
       data: { publicViewEnabled: true },
     });
-    const longAgo = new Date(Date.now() - 400 * DAY_MS);
+    const longAgo = new Date(TEST_TIME - 400 * DAY_MS);
     await ownerRequest.post(`${apiOrigin}/api/meals`, {
       data: {
         consumedAt: longAgo.getTime(),
@@ -77,7 +77,7 @@ test.describe("public summary history", () => {
     });
     await ownerRequest.put(`${apiOrigin}/api/weights`, {
       data: {
-        logicalDate: new Date(Date.now() - 390 * DAY_MS)
+        logicalDate: new Date(TEST_TIME - 390 * DAY_MS)
           .toISOString()
           .slice(0, 10),
         weightKg: 75,
@@ -118,7 +118,7 @@ test.describe("public summary history", () => {
     });
     await ownerRequest.put(`${apiOrigin}/api/weights`, {
       data: {
-        logicalDate: new Date(Date.now() - 2 * DAY_MS)
+        logicalDate: new Date(TEST_TIME - 2 * DAY_MS)
           .toISOString()
           .slice(0, 10),
         weightKg: 75,
@@ -162,7 +162,7 @@ test.describe("public summary history", () => {
     await ownerRequest.patch(`${apiOrigin}/api/settings`, {
       data: { publicViewEnabled: true, dailyCalorieTarget: 1900 },
     });
-    const yesterday = new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
+    const yesterday = new Date(TEST_TIME - DAY_MS).toISOString().slice(0, 10);
     await ownerRequest.put(`${apiOrigin}/api/weights`, {
       data: { logicalDate: yesterday, weightKg: 75 },
     });
@@ -194,7 +194,7 @@ test.describe("public summary history", () => {
     await ownerRequest.patch(`${apiOrigin}/api/settings`, {
       data: { publicViewEnabled: true, dailyProteinTargetG: 120 },
     });
-    const date = new Date().toISOString().slice(0, 10);
+    const date = new Date(TEST_TIME).toISOString().slice(0, 10);
     await ownerRequest.post(`${apiOrigin}/api/meals`, {
       data: {
         items: [

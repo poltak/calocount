@@ -56,6 +56,32 @@ describe("photo upload over HTTP", () => {
     ).toEqual([{ id }]);
   });
 
+  it.each(["POST", "PATCH"])(
+    "should keep a committed photo when the %s response read fails",
+    async (method) => {
+      const app = await createFullApplication();
+      const path =
+        method === "POST"
+          ? "/api/meals"
+          : `/api/meals/${await seedEntry(app, { name: "First" })}`;
+      app.backend.databaseControls.failNextReadAfterBatch();
+      const response = await app.transport.fetch(`${ORIGIN}${path}`, {
+        method,
+        body: form({ payload: JSON.stringify(ENTRY), photo: pngFile() }),
+      });
+      expect(response.status).toBe(500);
+      const meal = await app.backend.db
+        .selectFrom("mealLogs")
+        .select("photoKey")
+        .executeTakeFirstOrThrow();
+      const photo = await app.transport.fetch(
+        `${ORIGIN}/api/photos/${meal.photoKey}`,
+      );
+      expect(photo.status).toBe(200);
+      expect(await photo.arrayBuffer()).toEqual(await pngFile().arrayBuffer());
+    },
+  );
+
   it("should store nothing for a request that fails its checks", async () => {
     const app = await createFullApplication();
     const id = await seedEntry(app, { name: "First" });

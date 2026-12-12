@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 import {
   ImageServer,
   type ImageRoute,
@@ -15,6 +15,7 @@ const MEBIBYTE = 1024 * 1024;
 const ERROR_PHOTO_CODES = "payload_too_large";
 
 /** Serves photos the way ChatGPT's file host does, to a Worker that has no other way to reach a test. */
+let missingRequests = 0;
 const ROUTES: Record<string, ImageRoute> = {
   "/png": (response) => {
     response.writeHead(200, { "content-type": "image/png" }).end(PNG);
@@ -29,6 +30,7 @@ const ROUTES: Record<string, ImageRoute> = {
     response.writeHead(200, { "content-type": "image/heic" }).end(HEIC);
   },
   "/missing": (response) => {
+    missingRequests++;
     response.writeHead(404, { "content-type": "text/plain" }).end("gone");
   },
   "/redirect": (response) => {
@@ -64,7 +66,7 @@ function meal(name = "Photo lunch") {
     protein: 25,
     carbs: 50,
     fat: 20,
-    eaten_at: new Date().toISOString(),
+    eaten_at: new Date(TEST_TIME).toISOString(),
   };
 }
 
@@ -115,6 +117,8 @@ test.describe("add_meals with photos", () => {
 
   test("should give each photo to the meal that its index names", async ({
     agent,
+    ownerRequest,
+    apiOrigin,
   }) => {
     const first = meal("First");
     const second = meal("Second");
@@ -133,6 +137,24 @@ test.describe("add_meals with photos", () => {
         { request_id: third.request_id, has_image: true },
       ],
     });
+    const day = await ownerRequest.get(
+      `${apiOrigin}/api/days/${first.eaten_at.slice(0, 10)}`,
+    );
+    const { meals } = (await day.json()) as {
+      meals: { caption: string; photoKey: string | null }[];
+    };
+    for (const [name, bytes] of [
+      [first.name, PNG],
+      [third.name, JPEG],
+    ] as const) {
+      const key = meals.find((row) => row.caption === name)?.photoKey;
+      const photo = await ownerRequest.get(`${apiOrigin}/api/photos/${key}`);
+      expect(photo.status()).toBe(200);
+      expect(await photo.body()).toEqual(bytes);
+    }
+    expect(
+      meals.find((row) => row.caption === second.name)?.photoKey,
+    ).toBeNull();
   });
 
   test("should save the meal without a photo whose download failed", async ({
@@ -179,10 +201,12 @@ test.describe("add_meals with photos", () => {
       photos: [file("/missing")],
       photo_meal_indices: [0],
     };
+    const before = missingRequests;
     await agent.callTool("add_meals", args);
-
+    expect(missingRequests).toBe(before + 1);
     const again = await agent.callTool("add_meals", args);
 
+    expect(missingRequests).toBe(before + 1);
     expect(again.structuredContent).toMatchObject({
       created_count: 0,
       already_exists_count: 1,

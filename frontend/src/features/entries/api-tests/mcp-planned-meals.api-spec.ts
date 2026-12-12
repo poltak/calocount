@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 import type { McpClient } from "../../core/api-tests/mcp-client.js";
 
 /** A tool result that the test reads by path. */
@@ -9,7 +9,7 @@ type Loose = Record<string, any>;
 const DAY_MS = 86_400_000;
 
 function dateKey(offsetDays: number) {
-  return new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
+  return new Date(TEST_TIME + offsetDays * DAY_MS).toISOString().slice(0, 10);
 }
 
 function estimate(overrides: Record<string, unknown> = {}) {
@@ -50,6 +50,52 @@ test.beforeEach(async ({ ownerRequest, apiOrigin }) => {
 });
 
 test.describe("planned meals of an agent", () => {
+  test("should replan a dashboard meal from history and use the date target throughout", async ({
+    agent,
+    ownerRequest,
+    apiOrigin,
+  }) => {
+    const date = dateKey(0);
+    const created = await ownerRequest.post(`${apiOrigin}/api/meals`, {
+      data: { caption: "Soup", items: [{ name: "Soup", calories: 250 }] },
+    });
+    expect(created.status()).toBe(201);
+    const read = await history(agent);
+    const meal_id = read.meals[0].meal_id;
+    expect(meal_id).toEqual((await created.json()).meal.id);
+    await call(agent, "manage_cheat_day", {
+      action: "set",
+      date,
+      calorie_target: 2600,
+    });
+    const summary = await call(agent, "get_nutrition_summary", {
+      start_date: date,
+      end_date: date,
+    });
+    const target = summary.days[0].calorieTarget;
+    expect(target).toBe(2600);
+    const planned = await call(agent, "plan_meals", {
+      date,
+      meals: [{ request_id: crypto.randomUUID(), meal_id }],
+    });
+    expect(planned.plans[0].totals.caloriesKcal).toBe(250);
+    const { plan_id, revision } = planned.plans[0];
+    const updated = await call(agent, "manage_planned_meal", {
+      action: "update",
+      plan_id,
+      revision,
+      caption: "Another soup",
+    });
+    const eaten = await call(agent, "manage_planned_meal", {
+      action: "consume",
+      plan_id,
+      revision: updated.plan.revision,
+    });
+    for (const result of [planned, updated, eaten]) {
+      expect(result.day_totals.goals.caloriesKcal).toBe(target);
+    }
+  });
+
   test("should count a plan as planned and projected, not as eaten", async ({
     agent,
   }) => {
@@ -57,7 +103,7 @@ test.describe("planned meals of an agent", () => {
       meals: [
         {
           ...estimate({ name: "Eaten oats", kcal: 400, protein: 20 }),
-          eaten_at: new Date().toISOString(),
+          eaten_at: new Date(TEST_TIME).toISOString(),
         },
       ],
     });
@@ -107,7 +153,7 @@ test.describe("planned meals of an agent", () => {
       data: {
         caption: "Saved soup",
         mealType: "lunch",
-        consumedAt: Date.now(),
+        consumedAt: TEST_TIME,
         items: [{ name: "Soup", calories: 250, proteinG: 12 }],
       },
     });

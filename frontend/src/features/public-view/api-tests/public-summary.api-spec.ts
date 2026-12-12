@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 
 test.describe("public summary", () => {
   test("should refuse reads while off and expose only public fields while on", async ({
@@ -15,7 +15,7 @@ test.describe("public summary", () => {
     expect(await off.json()).toMatchObject({
       error: { code: "public_view_off" },
     });
-    const date = new Date().toISOString().slice(0, 10);
+    const date = new Date(TEST_TIME).toISOString().slice(0, 10);
     await agent.callTool("add_meals", {
       meals: [
         {

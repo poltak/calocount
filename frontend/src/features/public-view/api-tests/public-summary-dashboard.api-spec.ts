@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 
 const TOP_LEVEL_FIELDS = [
   "date",
@@ -16,7 +16,7 @@ const TOP_LEVEL_FIELDS = [
 ];
 
 function dateOf(daysAgo: number) {
-  return new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+  return new Date(TEST_TIME - daysAgo * 86_400_000).toISOString().slice(0, 10);
 }
 
 test.describe("public dashboard summary", () => {

@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/black-box-tests/black-box-test.js";
+import { test, TEST_TIME } from "../../core/black-box-tests/black-box-test.js";
 import { TodayPageObject } from "../../entries/black-box-tests/today-page-object.js";
 import { PublicPageObject } from "../../public-view/black-box-tests/public-page-object.js";
 import { SettingsPageObject } from "../../settings/black-box-tests/settings-page-object.js";
@@ -17,12 +17,12 @@ test.describe("inspect an entry from the nutrition attention panel", () => {
     await today.logHistory([
       { daysAgo: 3, entry: { name: "Plain toast", calories: 200 } },
     ]);
-    await expect(today.dayHeadingOf(new Date())).toBeVisible();
+    await expect(today.dayHeadingOf(new Date(TEST_TIME))).toBeVisible();
     await insights.openFiberCoverageRow();
 
     await insights.inspectEntryButtons.first().click();
 
-    const day = new Date(Date.now() - 3 * 86_400_000);
+    const day = new Date(TEST_TIME - 3 * 86_400_000);
     await expect(today.dayHeadingOf(day)).toBeVisible();
     await expect(
       today.entryEditorField("Plain toast", "Calories"),

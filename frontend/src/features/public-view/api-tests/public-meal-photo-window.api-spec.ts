@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
@@ -35,7 +35,7 @@ test.describe("public meal photo requests", () => {
     });
     const saved = await ownerRequest.post(`${apiOrigin}/api/meals`, {
       multipart: {
-        payload: JSON.stringify({ ...ENTRY, consumedAt: Date.now() }),
+        payload: JSON.stringify({ ...ENTRY, consumedAt: TEST_TIME }),
         photo: { name: "oats.png", mimeType: "image/png", buffer: PNG },
       },
     });
@@ -69,7 +69,7 @@ test.describe("public meal photo requests", () => {
   }) => {
     // Pick the zone whose date differs from the UTC date at this hour, then
     // an entry that only that zone puts inside the window.
-    const now = Date.now();
+    const now = TEST_TIME;
     const utcDay = new Date(now).toISOString().slice(0, 10);
     const eastHour = new Date(now).getUTCHours() >= 10;
     const timezone = eastHour ? "Pacific/Kiritimati" : "Pacific/Pago_Pago";

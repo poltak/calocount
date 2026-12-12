@@ -1,3 +1,4 @@
+import { TEST_TIME } from "../../core/black-box-tests/black-box-test.js";
 import type { Locator, Page } from "@playwright/test";
 
 /** A file for the photo field. */
@@ -64,7 +65,7 @@ const monthFormat = new Intl.DateTimeFormat("en-US", {
 
 /** The day that is `count` days before today, in UTC. */
 export function daysAgo(count: number): Date {
-  return new Date(Date.now() - count * 86_400_000);
+  return new Date(TEST_TIME - count * 86_400_000);
 }
 
 /** A day as the dashboard names it, such as "Thursday, August 20, 2026". */

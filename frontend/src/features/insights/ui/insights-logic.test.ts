@@ -239,7 +239,9 @@ describe("InsightsLogic read tests", () => {
     await seedDay(
       { frontend },
       {
-        date: new Date().toISOString().slice(0, 10),
+        date: new Date(frontend.services.clock.now())
+          .toISOString()
+          .slice(0, 10),
         items: [{ name: "Late oats" }],
       },
     );

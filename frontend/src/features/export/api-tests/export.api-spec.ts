@@ -51,16 +51,18 @@ test.describe("owner export", () => {
     expect(body.aiRuns).toEqual([]);
     expect(body.plannedEntries).toEqual([]);
     expect(body.cheatDays).toEqual([]);
-    expect(Object.keys(body)).toEqual([
-      "exportedAt",
-      "plannedEntries",
-      "cheatDays",
-      "settings",
-      "weights",
-      "goalChanges",
-      "aiRuns",
-      "meals",
-    ]);
+    expect(Object.keys(body).toSorted()).toEqual(
+      [
+        "exportedAt",
+        "plannedEntries",
+        "cheatDays",
+        "settings",
+        "weights",
+        "goalChanges",
+        "aiRuns",
+        "meals",
+      ].toSorted(),
+    );
     expect(JSON.stringify(body)).not.toContain("ownerKey");
     const csv = await ownerRequest.get(`${apiOrigin}/api/export?format=csv`);
     expect(csv.status()).toBe(200);

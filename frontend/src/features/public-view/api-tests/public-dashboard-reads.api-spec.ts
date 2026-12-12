@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQ0AAAAASUVORK5CYII=",
@@ -37,7 +37,7 @@ test.describe("public dashboard reads", () => {
     anonymousRequest,
     apiOrigin,
   }) => {
-    const date = new Date().toISOString().slice(0, 10);
+    const date = new Date(TEST_TIME).toISOString().slice(0, 10);
 
     for (const path of READS(date)) {
       const off = await anonymousRequest.get(`${apiOrigin}${path}`);
@@ -67,7 +67,7 @@ test.describe("public dashboard reads", () => {
     const saved = await ownerRequest.post(`${apiOrigin}/api/meals`, {
       multipart: {
         payload: JSON.stringify({
-          consumedAt: Date.now(),
+          consumedAt: TEST_TIME,
           mealType: "lunch",
           source: "dashboard",
           status: "complete",

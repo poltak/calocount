@@ -34,5 +34,6 @@ export class BlackBoxLogic extends Logic<BlackBoxProps, Record<string, never>> {
         planning.blackBox.planDeleteAllRows({ tableName }),
       ),
     ]);
+    await storage.blackBox.clearPhotos();
   }
 }

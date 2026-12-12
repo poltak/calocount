@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test } from "../../core/black-box-tests/black-box-test.js";
+import { test, TEST_TIME } from "../../core/black-box-tests/black-box-test.js";
 import {
   captureScreens,
   seedThroughApi,
@@ -19,12 +19,12 @@ function dayIn({
   offsetDays: number;
 }) {
   return new Intl.DateTimeFormat("en-CA", { timeZone }).format(
-    Date.now() + offsetDays * DAY_MS,
+    TEST_TIME + offsetDays * DAY_MS,
   );
 }
 
 const tomorrowButton = () =>
-  `Tomorrow, ${fullDayLabel(new Date(Date.now() + DAY_MS))}, planning day`;
+  `Tomorrow, ${fullDayLabel(new Date(TEST_TIME + DAY_MS))}, planning day`;
 
 /** Log an entry and keep it in the saved entries. Returns the saved entry ID. */
 async function seedSaved(

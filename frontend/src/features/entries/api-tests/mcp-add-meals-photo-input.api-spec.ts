@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 
 function meal(name = "Photo lunch") {
   return {
@@ -9,7 +9,7 @@ function meal(name = "Photo lunch") {
     protein: 25,
     carbs: 50,
     fat: 20,
-    eaten_at: new Date().toISOString(),
+    eaten_at: new Date(TEST_TIME).toISOString(),
   };
 }
 

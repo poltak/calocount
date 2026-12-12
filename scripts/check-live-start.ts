@@ -49,7 +49,12 @@ async function runCheck() {
     persistTo: STATE_DIRECTORY,
     vars: { CALOCOUNT_SETUP_CODE: "live-start-setup-code" },
   });
-  const stopped = new Promise((resolve) => worker.once("exit", resolve));
+  const stopped = new Promise<{
+    code: number | null;
+    signal: NodeJS.Signals | null;
+  }>((resolve) =>
+    worker.once("exit", (code, signal) => resolve({ code, signal })),
+  );
   const timeLimit = setTimeout(() => {
     console.error(
       `The check did not finish in ${TIME_LIMIT_MS / 1000} seconds.`,
@@ -76,14 +81,24 @@ async function runCheck() {
     if (status.mode !== "passkey" || status.hasPasskeys !== false) {
       throw new Error(`Unexpected sign-in status: ${JSON.stringify(status)}`);
     }
-    console.log("The live Worker started, answered, and stopped.");
+    if (worker.exitCode !== null || worker.signalCode !== null) {
+      throw new Error("The Worker stopped before shutdown.");
+    }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   } finally {
-    clearTimeout(timeLimit);
     stopWorker(worker);
-    await stopped;
+    const { code, signal } = await stopped;
+    clearTimeout(timeLimit);
+    // The Wrangler launcher can return 128 + SIGTERM instead of forwarding the signal.
+    if (code !== 0 && code !== 143 && signal !== "SIGTERM") {
+      console.error(`Worker shutdown failed (${code ?? signal}).`);
+      process.exitCode = 1;
+    }
+  }
+  if (!process.exitCode) {
+    console.log("The live Worker started, answered, and stopped.");
   }
 }
 

@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "../../core/api-tests/api-test.js";
+import { test, TEST_TIME } from "../../core/api-tests/api-test.js";
 import { McpClient } from "../../core/api-tests/mcp-client.js";
 import { TodayPageObject } from "../black-box-tests/today-page-object.js";
 
@@ -44,7 +44,7 @@ test.describe("an agent that the owner connected", () => {
     await expect(today.entry("Agent oats")).toHaveCount(0);
 
     const result = await agent.callTool("add_meals", {
-      meals: [oatMeal(new Date())],
+      meals: [oatMeal(new Date(TEST_TIME))],
     });
     await returnToTab(ownerPage);
 
@@ -61,15 +61,40 @@ test.describe("an agent that the owner connected", () => {
 
   test("should save a meal once when the agent sends the same request again", async ({
     agent,
+    ownerRequest,
+    apiOrigin,
   }) => {
-    const meal = oatMeal(new Date());
-
-    await agent.callTool("add_meals", { meals: [meal] });
+    const meal = oatMeal(new Date("2026-04-12T12:00:00Z"));
+    const first = await agent.callTool("add_meals", { meals: [meal] });
+    const {
+      meals: [{ meal_id }],
+    } = first.structuredContent as { meals: [{ meal_id: string }] };
+    const edited = await ownerRequest.patch(
+      `${apiOrigin}/api/meals/${meal_id}`,
+      { data: { items: [{ name: "Corrected", calories: 380 }] } },
+    );
+    expect(edited.status()).toBe(200);
+    const { meal: current } = await edited.json();
     const again = await agent.callTool("add_meals", { meals: [meal] });
 
     expect(again.structuredContent).toMatchObject({
       created_count: 0,
       already_exists_count: 1,
+    });
+    const history = await agent.callTool("get_nutrition_history", {
+      start_date: "2026-04-12",
+      end_date: "2026-04-12",
+    });
+    expect(history.structuredContent).toMatchObject({
+      meals: [
+        {
+          meal_id,
+          totals: { caloriesKcal: 380 },
+          items: [
+            { id: current.items[0].id, name: "Corrected", caloriesKcal: 380 },
+          ],
+        },
+      ],
     });
   });
 });
@@ -98,8 +123,8 @@ test.describe("meal batches", () => {
   test("should save several meals and return their daily totals", async ({
     agent,
   }) => {
-    const first = oatMeal(new Date());
-    const second = { ...oatMeal(new Date()), name: "Second oats" };
+    const first = oatMeal(new Date(TEST_TIME));
+    const second = { ...oatMeal(new Date(TEST_TIME)), name: "Second oats" };
     const result = await agent.callTool("add_meals", {
       meals: [first, second],
     });
@@ -118,10 +143,13 @@ test.describe("meal batches", () => {
     agent,
   }) => {
     const result = await agent.callTool("add_meals", {
-      meals: [oatMeal(new Date()), { ...oatMeal(new Date()), kcal: -1 }],
+      meals: [
+        oatMeal(new Date(TEST_TIME)),
+        { ...oatMeal(new Date(TEST_TIME)), kcal: -1 },
+      ],
     });
     expect(result.isError).toBe(true);
-    const date = new Date().toISOString().slice(0, 10);
+    const date = new Date(TEST_TIME).toISOString().slice(0, 10);
     const history = await agent.callTool("get_nutrition_history", {
       start_date: date,
       end_date: date,

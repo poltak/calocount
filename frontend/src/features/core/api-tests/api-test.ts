@@ -7,6 +7,8 @@ import { test as blackBoxTest } from "../black-box-tests/black-box-test.js";
 import { McpClient } from "./mcp-client.js";
 import { connectWithOAuth } from "./oauth-client.js";
 
+export { TEST_TIME } from "../black-box-tests/black-box-test.js";
+
 interface ApiFixtures {
   /** The origin of the API. One Worker serves the page and the API. */
   apiOrigin: string;

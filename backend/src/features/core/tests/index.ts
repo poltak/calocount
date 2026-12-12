@@ -80,6 +80,11 @@ export async function createDatabaseSnapshot({
 
 export interface TestApp extends App {
   db: Database;
+  seedMealHistory: (count: number) => Promise<void>;
+  databaseControls: Pick<
+    NodeSqliteD1,
+    "holdNextBatch" | "failNextReadAfterBatch"
+  >;
   services: BackendServices & {
     logger: MemoryLoggerService;
     clock: FakeClockService;
@@ -135,7 +140,7 @@ export function createApp({
     images: new CloudflareImagesService(undefined),
     photoDownload: new FetchPhotoDownloadService(),
   };
-  const photoBucket = new MemoryPhotoBucket();
+  const photoBucket = new MemoryPhotoBucket(services.clock);
   const app = composeApp({
     binding: bindingOf(db),
     db,
@@ -150,6 +155,31 @@ export function createApp({
   return {
     ...app,
     db,
+    databaseControls: bindingOf(db),
+    async seedMealHistory(count) {
+      // Seed the export boundary without 10,000 round trips through the form.
+      const binding = bindingOf(db);
+      await binding.batch([
+        binding
+          .prepare(
+            `
+          with recursive series(n) as (select 1 union all select n+1 from series where n < ?)
+          insert into meal_logs(id,owner_key,consumed_at,caption,total_calories)
+          select 'history-' || n, ?, n, 'Meal ' || n, 300 from series
+        `,
+          )
+          .bind(count, app.config.ownerKey),
+        binding
+          .prepare(
+            `
+          insert into meal_items(id,meal_id,owner_key,name,calories)
+          select 'item-' || id, id, owner_key, caption, total_calories from meal_logs
+          where owner_key=? and id like 'history-%'
+        `,
+          )
+          .bind(app.config.ownerKey),
+      ]);
+    },
     services,
     photoBucket,
     schemaTools: { findStandardColumnProblems },

@@ -64,6 +64,29 @@ function toD1Row(row: Record<string, unknown>): Record<string, unknown> {
 export class NodeSqliteD1 implements D1Binding {
   constructor(private readonly sqlite: DatabaseSync) {}
 
+  private pause?: () => Promise<void>;
+  private failRead: "afterBatch" | "next" | undefined;
+
+  holdNextBatch() {
+    let notify!: () => void;
+    let release!: () => void;
+    const reached = new Promise<void>((resolve) => {
+      notify = resolve;
+    });
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.pause = () => {
+      notify();
+      return wait;
+    };
+    return { reached, release };
+  }
+
+  failNextReadAfterBatch() {
+    this.failRead = "afterBatch";
+  }
+
   prepare(sql: string): D1Statement {
     return {
       bind: (...values: unknown[]): D1BoundStatement => {
@@ -74,12 +97,20 @@ export class NodeSqliteD1 implements D1Binding {
   }
 
   async batch(statements: D1BoundStatement[]): Promise<D1Outcome[]> {
+    const pause = this.pause;
+    if (pause) {
+      delete this.pause;
+      await pause();
+    }
     this.sqlite.exec("BEGIN");
     try {
       const outcomes = statements.map((statement) =>
         this.run(statement as NodeSqliteStatement),
       );
       this.sqlite.exec("COMMIT");
+      if (this.failRead === "afterBatch") {
+        this.failRead = "next";
+      }
       return outcomes;
     } catch (error) {
       this.sqlite.exec("ROLLBACK");
@@ -88,6 +119,10 @@ export class NodeSqliteD1 implements D1Binding {
   }
 
   run({ sql, values }: NodeSqliteStatement): D1Outcome {
+    if (this.failRead === "next" && /^\s*select\b/i.test(sql)) {
+      this.failRead = undefined;
+      throw d1Error("Read failed after commit");
+    }
     if (TRANSACTION_CONTROL.test(sql)) {
       throw d1Error(
         "To execute a transaction, use a batch. D1 has no BEGIN, COMMIT, or SAVEPOINT",
