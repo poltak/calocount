@@ -127,6 +127,12 @@ test("records checks and reports them, then refuses results for an old commit", 
 for (const file of [
   "frontend/src/features/core/ui/routes.tsx",
   "frontend/src/features/x/ui/page.tsx",
+  "frontend/src/features/cheat-days/api-tests/cheat-days.api-spec.ts",
+  "frontend/src/features/core/api-tests/api-test.ts",
+  "backend/src/features/mcp/handlers/tool-calls.ts",
+  "common/src/features/goals/utils/daily-targets.ts",
+  "scripts/black-box-next.mjs",
+  "scripts/local-worker.mjs",
 ]) {
   test(`runs browser tests for ${file}`, (t) => {
     const x = setup(t);

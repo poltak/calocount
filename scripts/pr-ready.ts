@@ -43,7 +43,22 @@ export const browserRules: {
         "frontend/vite.config.ts",
         "frontend/playwright.config.ts",
         "frontend/package.json",
+        "package.json",
+        "backend/package.json",
+        "common/package.json",
+        "pnpm-lock.yaml",
+        "wrangler.jsonc",
+        "scripts/black-box-next.mjs",
+        "scripts/local-worker.mjs",
       ].includes(file),
+  },
+  {
+    reason: "the Worker, shared code or API tests",
+    test: (file) =>
+      /^(?:backend\/(?:src|migrations)|common\/src|server)\//.test(file) ||
+      file.includes("/api-tests/") ||
+      file.endsWith(".api-spec.ts") ||
+      file.includes("/black-box-tests/"),
   },
   {
     reason: "routing",
@@ -169,7 +184,7 @@ function browser() {
   if (!matched.size) {
     console.log("No change matches the browser test rules.");
   } else {
-    run(["run", "test:browser"]);
+    run(["run", "test:browser", "--forbid-only"]);
   }
   record("browser", {
     status: matched.size ? "passed" : "not-needed",
