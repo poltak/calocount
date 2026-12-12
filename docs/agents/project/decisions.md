@@ -8,9 +8,9 @@ The project's own choices, with their reasons. Read this file when you read
 - The app was rebuilt on the template. The black-box tests ran first against
   the earlier app, then against the rebuild with no change, because they know
   only what a user sees. The earlier app is deleted. Git history has it.
-- The tests use the real clock, and the Worker reads "today" from its own
-  clock. Each browser is in UTC, so that the owner's day and the browser's day
-  match. A run across midnight UTC can fail.
+- The black-box Worker and browser use the same fixed instant. UTC is the
+  default timezone. Tests for travel and daylight saving select other zones.
+  The full app tests can advance the two clocks independently.
 - Passkeys come from a Chromium virtual authenticator that says yes to each
   request (the `passkeyDevice` option and `otherDevicePage`).
 
@@ -28,8 +28,9 @@ The project's own choices, with their reasons. Read this file when you read
   its inputs, and `backend/` imports the workspace package `common/`. The
   `cloudflare.bindings` descriptions are in the root `package.json`, and
   `.dev.vars.example` lists the secret. The config has the same Worker name and
-  D1 database as the earlier app, so the app replaced it on the same data. The R2, Images and cron settings are copied and unused until
-  a later phase. `vars` hold only values that every instance shares.
+  D1 database as the earlier app. The Worker uses R2 for photos, Images for
+  conversion and a scheduled task for cleanup. `vars` hold only values that
+  every instance shares.
 - **The frontend is built with an empty `VITE_API_BASE_URL`.** `pnpm run build`
   sets it, so the page uses its own origin whatever a local `.env` says.
 - **The reset route is `POST /api/__black-box/reset`.** It empties each app
@@ -37,9 +38,10 @@ The project's own choices, with their reasons. Read this file when you read
   `CALOCOUNT_BLACK_BOX` is `true`, which only `scripts/black-box-next.mjs` sets.
   `BlackBoxStorage` deletes, `BlackBoxLogic` plans the batch and refuses without
   the setting, and the HTTP app mounts the handler only when `config.blackBox`
-  is on. An integration test shows that it is absent without the setting. The
-  stored photos are not deleted yet, because no route stores one.
-- **The tests sign in with passkeys.** There is one Worker, and a test
+  is on. An integration test checks that the route is absent without the
+  setting. After the database batch, the reset clears the local R2 bucket.
+  Each test worker has a separate copy of the migrated local state.
+- **The tests sign in with passkeys.** A test
   with `authenticated: false` gets an empty instance. For `authenticated: true`
   the fixture uses a virtual authenticator, opens the sign-in page, and saves
   the first passkey with the setup code, as a real owner does, and gives the

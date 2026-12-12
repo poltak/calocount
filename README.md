@@ -78,7 +78,7 @@ The public root reads only the routes under `/api/public/` and `/meal-photos/*`.
 
 ## ChatGPT meal logging
 
-Use the private MCP app at `/mcp` for ChatGPT meal logging and updates. ChatGPT connects with OAuth, and the owner allows it on a Calocount consent page. It provides `add_meals`, `update_meal`, `get_nutrition_summary`, `get_nutrition_history`, and `get_weight_history`. Use `update_meal` to edit a completed meal with the same `request_id` returned by `get_nutrition_history`. See the [MCP setup guide](./docs/plugin/README.md).
+Use the private MCP app at `/mcp` for ChatGPT meal logging and updates. ChatGPT connects with OAuth, and the owner allows it on a Calocount consent page. Use `get_nutrition_history` to find a meal. Pass its `meal_id` to `plan_meals` to plan it again. To edit a completed meal that an agent logged, pass its original `request_id` to `update_meal`. See the [MCP setup guide](./docs/plugin/README.md).
 
 ## Local D1
 
