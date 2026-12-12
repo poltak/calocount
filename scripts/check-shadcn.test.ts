@@ -22,6 +22,7 @@ const ui = "frontend/src/features/core/ui/shadcn/";
 async function fixture(
   context: TestContext,
   changes: Record<string, string | null> = {},
+  args: string[] = [],
 ) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "shadcn-fixture-"));
   context.after(() => rm(directory, { recursive: true, force: true }));
@@ -74,7 +75,7 @@ async function fixture(
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, content);
   }
-  return spawnSync(process.execPath, [script, "--root", directory], {
+  return spawnSync(process.execPath, [script, "--root", directory, ...args], {
     encoding: "utf8",
   });
 }
@@ -215,13 +216,37 @@ test("reports a failed generator rather than a pass", async (context) => {
   assert.match(result.stderr, /fixture failure/);
 });
 
-test("the local and CI checks both run the generation check", async () => {
+test("the snapshot catches changed, missing and extra files without the registry", async (t) => {
+  const snapshot = JSON.stringify({
+    cli: "4.23.0",
+    components: ["button"],
+    config: {
+      style: "base-mira",
+      tailwind: { css: "src/features/core/ui/shadcn.css" },
+    },
+    files: { "button.tsx": "other", "missing.ts": "gone" },
+  });
+  const result = await fixture(
+    t,
+    { "scripts/shadcn-snapshot.json": snapshot },
+    ["--snapshot"],
+  );
+  assert.equal(result.status, 1);
+  for (const name of ["button.tsx", "missing.ts", "helper.ts"]) {
+    assert.ok(result.stderr.includes(name), result.stderr);
+  }
+});
+
+test("the local and CI checks both verify the reviewed snapshot", async () => {
   const pkg = JSON.parse(
     await readFile(path.join(root, "package.json"), "utf8"),
   ) as {
     scripts: { "check:shadcn": string; check: string; "ci:checks": string };
   };
-  assert.equal(pkg.scripts["check:shadcn"], "node scripts/check-shadcn.ts");
+  assert.equal(
+    pkg.scripts["check:shadcn"],
+    "node scripts/check-shadcn.ts --snapshot",
+  );
   assert.match(pkg.scripts.check, /check:/);
   assert.match(pkg.scripts["ci:checks"], /check:/);
   assert.match(

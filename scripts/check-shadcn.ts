@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
   mkdir,
@@ -14,7 +15,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-const { values } = parseArgs({ options: { root: { type: "string" } } });
+const { values } = parseArgs({
+  options: { root: { type: "string" }, snapshot: { type: "boolean" } },
+});
 const root = path.resolve(
   values.root ?? fileURLToPath(new URL("..", import.meta.url)),
 );
@@ -114,6 +117,44 @@ async function check() {
       ...(await componentList("scripts/shadcn-components.project.json", true)),
     ]),
   ];
+  if (values.snapshot) {
+    const snapshot = (await json(
+      path.join(root, "scripts/shadcn-snapshot.json"),
+    )) as {
+      cli: string;
+      components: string[];
+      config: ComponentsConfig;
+      files: Record<string, string>;
+    };
+    if (
+      snapshot.cli !== pin ||
+      JSON.stringify(snapshot.components) !== JSON.stringify(components) ||
+      JSON.stringify(snapshot.config) !== JSON.stringify(config)
+    ) {
+      throw new Error(
+        "The shadcn configuration changed. Review the generated files and update the snapshot.",
+      );
+    }
+    const actual = await files(path.join(frontend, uiDirectory));
+    const changed = [
+      ...new Set([...Object.keys(snapshot.files), ...actual.keys()]),
+    ].filter((name) => {
+      const file = actual.get(name);
+      return (
+        !file ||
+        snapshot.files[name] !== createHash("sha256").update(file).digest("hex")
+      );
+    });
+    if (changed.length) {
+      throw new Error(
+        `Generated shadcn files differ: ${changed.join(", ")}. Run pnpm run shadcn:upstream to compare with the registry.`,
+      );
+    }
+    console.log(
+      `Checked ${actual.size} shadcn files against the reviewed snapshot.`,
+    );
+    return;
+  }
   const temporary = await mkdtemp(path.join(os.tmpdir(), "shadcn-check-"));
   try {
     const packageJson = await json(path.join(frontend, "package.json"));

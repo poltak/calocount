@@ -336,6 +336,8 @@ try {
       "test",
       path.relative(path.join(root, "frontend"), copy),
       "--reporter=json",
+      // Each deliberately wrong assertion can take 1.5 seconds.
+      "--timeout=120000",
       ...args,
     ],
     {
@@ -349,6 +351,7 @@ try {
   if (!existsSync(report)) {
     throw new Error("The browser run wrote no JSON report.");
   }
+  const canonicalCopy = realpathSync(copy);
   const lines = new Set();
   const otherLines = new Set();
   const ranTests = new Set();
@@ -375,7 +378,11 @@ try {
       ranTests.add(value.line);
     }
     for (const error of value.errors ?? []) {
-      if (error.location && path.resolve(error.location.file) === copy) {
+      if (
+        error.location &&
+        existsSync(error.location.file) &&
+        realpathSync(error.location.file) === canonicalCopy
+      ) {
         (String(error.message).includes(MARKER) ? lines : otherLines).add(
           error.location.line,
         );

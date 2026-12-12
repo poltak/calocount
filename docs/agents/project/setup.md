@@ -46,14 +46,21 @@ NEXT_BLACK_BOX_WORKERS=2 pnpm exec playwright test     # fewer test workers
 The tests run in `NEXT_BLACK_BOX_WORKERS` test workers (4) at the same time.
 `scripts/black-box-next.mjs` starts one Worker for each test worker, on
 `NEXT_BLACK_BOX_PORT` (4284) and the ports after it, each with a fresh local D1
-of its own in `.wrangler/black-box/`. A test empties the database of its own
-Worker only. A worktree that runs the tests at the same time as another one
+of its own in a temporary folder under `.wrangler/black-box/`. Each test
+clears its database and photo bucket. The launcher removes the folder on exit. A worktree that runs the tests at the same time as another one
 needs ports that do not overlap, such as 4294. Each run builds the backend and
 the frontend one time.
 
 Each Worker has the setup code `black-box-setup-code` and the reset route. A
 test with `authenticated: true` starts as the signed-in owner: the fixture
 saves the owner's passkey on the sign-in page.
+
+## Generated components
+
+Calocount pins the generated shadcn files to the template snapshot. The
+local check compares the configuration, CLI version and file hashes.
+`pnpm run shadcn:upstream` runs the separate registry comparison.
+The snapshot and registry checks both ignore a leading `"use client"` line.
 
 ## Git hooks
 

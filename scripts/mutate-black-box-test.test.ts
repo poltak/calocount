@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   mkdtempSync,
+  symlinkSync,
   mkdirSync,
   cpSync,
   writeFileSync,
@@ -85,6 +86,44 @@ test("finds checks, changes the copy, reports the error, and deletes the copy", 
       .length,
     source.split("\n").length,
   );
+});
+test("matches a reported location through a symlink", (t) => {
+  const x = setup(t);
+  const alias = path.join(x.root, "linked");
+  symlinkSync(path.join(x.root, "frontend"), alias, "dir");
+  const file = path.join(
+    alias,
+    path.relative(path.join(x.root, "frontend"), x.copy),
+  );
+  const result = x.run({
+    REPORT: JSON.stringify({
+      suites: [
+        {
+          specs: [
+            {
+              tests: [
+                {
+                  results: [
+                    {
+                      status: "failed",
+                      errors: [
+                        {
+                          message: "Error: Changed by the check: expected",
+                          location: { file, line: 2 },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /2: toHaveText  fails when changed/);
 });
 test("reports checks that did not fail and cleans up after a failed run", (t) => {
   const x = setup(t),

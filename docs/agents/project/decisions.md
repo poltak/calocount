@@ -109,10 +109,8 @@ The project's own choices, with their reasons. Read this file when you read
   `CALOCOUNT_SETUP_CODE` saves a passkey without a session, also when passkeys
   exist, and 10 wrong codes of one network (50 of all networks) in 15 minutes
   stop it. `CALOCOUNT_OWNER_KEY` (default `default`) keys the owner's rows.
-- **The PostgreSQL migration system stays on disk, unused.** The migration
-  check reads it, and the project takes it over in beads issue
-  `calocount-bcx.7.1`. `backend/tsconfig.json` leaves out the two files that no
-  longer compile, and `knip.jsonc` lists the unused ones.
+- **The project generator and check use D1 SQL.** The old PostgreSQL helpers
+  remain for template compatibility. See [database](../database.md).
 
 ## Entry photos
 

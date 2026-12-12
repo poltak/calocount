@@ -82,7 +82,7 @@ Use the private MCP app at `/mcp` for ChatGPT meal logging and updates. ChatGPT 
 
 ## Local D1
 
-`pnpm run dev` applies the migrations to the local D1 database. To add a migration, run `pnpm run db:migration:create <name>`.
+`pnpm run dev` applies the migrations to the local D1 database. To create the next SQL file in `backend/migrations/`, run `pnpm run db:migration:create <name>`. See the [D1 migration rules](docs/agents/database.md).
 
 ## Photo cleanup
 
@@ -97,6 +97,10 @@ position in the bucket and the next run continues from there.
 pnpm run check
 ```
 
+Run `pnpm run test:app` after installation to build the shared code and backend and run the app tests. The full check uses `test:app:built` after it builds both packages. The coverage report lists UI Logic, backend and shared code separately. Playwright runs the browser and API tests separately.
+
+`pnpm run check:shadcn` compares generated files, configuration and CLI version with the reviewed snapshot in `scripts/shadcn-snapshot.json`. The snapshot matches the template at `4cbaad8c`. Run `pnpm run shadcn:upstream` to compare with the live registry. Review registry changes in the template before updating the snapshot.
+
 Install the browser once with `pnpm run test:browser:install` before the browser tests.
 
 The check runs the Node version check, the build of the backend, the format, lint, type, build, hook, lint-rule, migration, pnpm version, script, secret and unused-code checks, and the app tests. It does not run the browser tests. Run them with `pnpm run test:browser`. They start the real Worker on a fresh local D1 database. They do not access production data.
@@ -105,7 +109,7 @@ The check runs the Node version check, the build of the backend, the format, lin
 
 `wrangler.jsonc` configures the one Worker: the dashboard, the API, and the hourly cron trigger. It holds only the values that are the same for every instance. The setup code is a secret on each Worker. `keep_vars` is `true`, so a deploy does not delete the variables that the dashboard sets. `.dev.vars.example` lists the secret that the Deploy to Cloudflare button asks for.
 
-Production deployment of this repository runs through GitHub Actions. The workflow runs only in `poltak/calocount`. A copy made with the Deploy to Cloudflare button deploys with Workers Builds. A push to `main` or `master` runs `pnpm run check` and `pnpm run deploy`. That script builds the app, applies the remote D1 migrations, and deploys the Worker. You can also start the workflow manually with `workflow_dispatch`. The current default branch is `main`.
+Production deployment of this repository runs through GitHub Actions. The workflow runs only in `poltak/calocount`. A copy made with the Deploy to Cloudflare button deploys with Workers Builds. A push to `main` or `master` runs `pnpm run check`, the browser and API tests, and the Worker startup and shutdown check. When all pass, `pnpm run deploy` builds the app, applies the remote D1 migrations, and deploys the Worker. You can also start the workflow manually with `workflow_dispatch`. The current default branch is `main`.
 
 Before the first automatic deployment, complete this one-time GitHub and Cloudflare setup:
 

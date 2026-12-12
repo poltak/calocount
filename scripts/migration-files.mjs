@@ -1,143 +1,103 @@
-// What `check-migrations.mjs` and `create-migration.mjs` share: the
-// migrations that a branch adds or changes, and the tables that a migration
-// creates or changes.
-import path from "node:path";
-import { git, readVersionFile } from "./template-files.ts";
+import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const MIGRATIONS_DIRECTORY =
-  "backend/src/features/core/database/migrations";
+const root = fileURLToPath(new URL("..", import.meta.url));
+const directory = "backend/migrations";
+export const migrationRoot = join(root, directory);
 
-/**
- * `hasDeployedDatabase` is false until a database with data runs the
- * migrations. Until then, the check allows a change to a migration on `main`,
- * and each developer makes a new development database after it.
- */
-export const DEPLOYMENT_FILE =
-  "backend/src/features/core/database/deployment.json";
-
-const MIGRATION_FILE = /^\d{10}-[a-z0-9-]+\.ts$/;
-
-// A table name, with or without quotes and a schema: `note`, `"note"`, or
-// `public."note"`.
-const NAME = String.raw`(?:"[^"]+"|[\w$]+)(?:\s*\.\s*(?:"[^"]+"|[\w$]+))?`;
-const CREATE_TABLE = new RegExp(
-  String.raw`\bcreate\s+(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?(${NAME})`,
-  "gi",
-);
-// The statements that change a table that already exists.
-const CHANGE_TABLE = [
-  String.raw`\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(${NAME})`,
-  String.raw`\bdrop\s+table\s+(?:if\s+exists\s+)?(${NAME})`,
-  String.raw`\bcreate\s+(?:unique\s+)?index\s+(?:concurrently\s+)?(?:if\s+not\s+exists\s+)?(?:${NAME}\s+)?on\s+(?:only\s+)?(${NAME})`,
-  String.raw`\bcreate\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\s+${NAME}\s+(?:before|after|instead\s+of)\s[\s\S]*?\son\s+(${NAME})`,
-  String.raw`\bcomment\s+on\s+table\s+(${NAME})`,
-  String.raw`\bcomment\s+on\s+column\s+(${NAME})\s*\.\s*(?:"[^"]+"|[\w$]+)`,
-].map((pattern) => new RegExp(pattern, "gi"));
-
-/** PostgreSQL keeps a quoted name as it is, and lowercases one without quotes. */
-function tableName(name) {
-  const last = name.split(/\s*\.\s*(?=(?:"[^"]+"|[\w$]+)$)/).at(-1);
-  return last.startsWith('"') ? last.slice(1, -1) : last.toLowerCase();
+function git(...args) {
+  return execFileSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
 }
 
-/** The tables that the SQL of one migration file creates, and those it changes. */
-export function tablesOf(source) {
-  const statements = [...source.matchAll(/\bsql`([^`]*)`/g)]
-    .map(([, text]) =>
-      text.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, ""),
-    )
-    .join(";\n");
-  const names = (pattern) =>
-    [...statements.matchAll(pattern)].map((match) => tableName(match[1]));
-  return {
-    creates: new Set(names(CREATE_TABLE)),
-    changes: new Set(CHANGE_TABLE.flatMap(names)),
-  };
-}
-
-/**
- * The migrations of the template at the commit that the project records. A
- * merge of unrelated histories makes each one a new file of the branch, but
- * the template wrote them, and each can change a table that an earlier one
- * creates. A clone without that commit gets an empty list.
- */
-function templateMigrations({ root }) {
-  const commit = readVersionFile({ root })?.commit;
-  if (!commit) {
-    return new Set();
-  }
-  const { status, stdout } = git({
-    root,
-    args: [
-      "ls-tree",
-      "-r",
-      "--name-only",
-      commit,
-      "--",
-      `${MIGRATIONS_DIRECTORY}/`,
-    ],
-    allowFailure: true,
-  });
-  return new Set(status === 0 ? stdout.split("\n") : []);
-}
-
-function migrationsOf(output) {
-  return output
-    .split("\n")
-    .filter((file) => MIGRATION_FILE.test(path.posix.basename(file)));
-}
-
-/**
- * The migrations of the working tree that differ from the commit where the
- * branch left `main`: the new ones, the changed ones, and the deleted ones.
- * The working tree has the files that are not committed too, so an agent
- * sees a problem before it commits. A moved file is a deleted one and a new
- * one. A new file that the template has at its recorded commit is not a
- * migration of the branch. Returns `null` when the repository has no `main`
- * to compare with.
- */
-export function branchMigrations({ root }) {
-  const base = ["origin/main", "main"]
-    .map((ref) =>
-      git({ root, args: ["merge-base", "HEAD", ref], allowFailure: true }),
-    )
-    .find((result) => result.status === 0)?.stdout;
-  if (!base) {
-    return null;
-  }
-  const byStatus = (status) =>
-    migrationsOf(
-      git({
-        root,
-        args: [
-          "diff",
-          "--name-only",
-          "--no-renames",
-          `--diff-filter=${status}`,
-          base,
-          "--",
-          `${MIGRATIONS_DIRECTORY}/`,
-        ],
-      }).stdout,
-    );
-  const untracked = migrationsOf(
-    git({
-      root,
-      args: [
-        "ls-files",
-        "--others",
-        "--exclude-standard",
-        "--",
-        `${MIGRATIONS_DIRECTORY}/`,
-      ],
-    }).stdout,
+export function migrations() {
+  const files = readdirSync(migrationRoot, { withFileTypes: true }).filter(
+    (entry) => !entry.name.startsWith("."),
   );
-  const fromTemplate = templateMigrations({ root });
+  const numbers = new Set();
+  for (const file of files) {
+    if (
+      !file.isFile() ||
+      !/^\d{4}_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/.test(file.name)
+    ) {
+      throw new Error(`Invalid D1 migration: ${file.name}`);
+    }
+    const number = file.name.slice(0, 4);
+    if (numbers.has(number)) {
+      throw new Error(`Duplicate migration number: ${number}`);
+    }
+    numbers.add(number);
+  }
+  return files.map((file) => file.name).toSorted();
+}
+
+function baseRef() {
+  // A push to main has already advanced origin/main. Compare with the previous push.
+  const before = process.env.MIGRATION_BASE;
+  if (before && !/^0+$/.test(before)) {
+    if (!/^[a-f0-9]{40}$/.test(before)) {
+      throw new Error("Invalid migration base.");
+    }
+    return before;
+  }
+  for (const ref of ["origin/main", "main"]) {
+    try {
+      return git("merge-base", "HEAD", ref);
+    } catch {
+      /* Try the local branch if the remote ref is absent. */
+    }
+  }
+  throw new Error("Fetch main and its history before checking migrations.");
+}
+
+export function branchMigrations() {
+  const files = migrations();
+  const base = baseRef();
+  const changed = git(
+    "diff",
+    "--no-renames",
+    "--name-only",
+    "--diff-filter=MDT",
+    base,
+    "--",
+    directory,
+  );
+  if (changed) {
+    throw new Error(
+      `Restore merged migrations and add a new file instead.\n${changed}`,
+    );
+  }
+  const merged = git("ls-tree", "--name-only", base + ":" + directory)
+    .split("\n")
+    .filter((name) => name.endsWith(".sql"))
+    .toSorted();
+  const added = files.filter((file) => !merged.includes(file));
+  const last = merged.at(-1);
+  if (last && added.some((name) => name < last)) {
+    throw new Error(`New migration numbers must follow ${last}.`);
+  }
+  return added;
+}
+
+export function tablesOf(source) {
+  const sql = source
+    .replace(/'(?:''|[^'])*'|--[^\n]*|\/\*[\s\S]*?\*\//g, " ")
+    .replace(/["`[\]]/g, "")
+    .toLowerCase();
+  const names = (pattern) =>
+    [...sql.matchAll(pattern)].map((match) => match[1]);
   return {
-    added: [...byStatus("A"), ...untracked]
-      .filter((file) => !fromTemplate.has(file))
-      .toSorted(),
-    changed: byStatus("M"),
-    removed: byStatus("D"),
+    creates: names(/\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(\w+)/g),
+    changes: [
+      ...names(/\b(?:alter|drop)\s+table\s+(?:if\s+exists\s+)?(\w+)/g),
+      ...names(
+        /\bcreate\s+(?:unique\s+)?(?:index|trigger)\b[^;]*?\bon\s+(\w+)/g,
+      ),
+    ],
   };
 }
