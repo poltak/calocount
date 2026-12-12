@@ -17,9 +17,19 @@ test("partner log", async ({ page }) => {
     name: "Partner lunch with a very long name that keeps going",
     calories: 650,
     protein: 45,
+    time: "12:00",
   });
-  await today.addEntry({ name: "Greek yogurt", calories: 180, protein: 20 });
-  await today.addEntry({ name: "Oat bowl with berries", calories: 420 });
+  await today.addEntry({
+    name: "Greek yogurt",
+    calories: 180,
+    protein: 20,
+    time: "11:00",
+  });
+  await today.addEntry({
+    name: "Oat bowl with berries",
+    calories: 420,
+    time: "08:00",
+  });
   await captureScreens(page, [
     { route: "/owner/partner", url: "/owner/partner", contentRoot: "#root" },
   ]);

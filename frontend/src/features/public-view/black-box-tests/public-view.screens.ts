@@ -1,4 +1,4 @@
-import { test } from "../../core/black-box-tests/black-box-test.js";
+import { test, TEST_TIME } from "../../core/black-box-tests/black-box-test.js";
 import {
   captureScreens,
   seedThroughApi,
@@ -16,9 +16,10 @@ test("public dashboard", async ({ page, visitorPage }) => {
     { name: "Greek yogurt", calories: 180, proteinG: 20 },
     { name: "Oat bowl with berries", calories: 420, proteinG: 18 },
   ];
-  for (const item of meals) {
+  for (const [index, item] of meals.entries()) {
     await seedThroughApi(page, "/api/meals", {
       caption: "Added from dashboard",
+      consumedAt: TEST_TIME - index * 60 * 60_000,
       items: [item],
     });
   }
