@@ -60,22 +60,26 @@ export class SettingsPageObject {
     await this.dialog.waitFor({ state: "hidden" });
   }
 
+  private get saveButton() {
+    return this.dialog.getByRole("button", {
+      name: "Save targets",
+      exact: true,
+    });
+  }
+
   async open() {
     await this.page.getByRole("button", { name: "Open settings" }).click();
-    await this.dialog.waitFor();
+    // A disabled radio can match the default before the saved settings arrive.
+    await this.saveButton.waitFor();
   }
 
   async save() {
-    await this.dialog
-      .getByRole("button", { name: "Save targets", exact: true })
-      .click();
+    await this.saveButton.click();
     await this.dialog.waitFor({ state: "hidden" });
   }
 
   async attemptSave() {
-    await this.dialog
-      .getByRole("button", { name: "Save targets", exact: true })
-      .click();
+    await this.saveButton.click();
   }
 
   async restoreDefaults() {

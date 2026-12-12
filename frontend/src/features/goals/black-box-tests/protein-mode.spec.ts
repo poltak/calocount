@@ -20,6 +20,8 @@ test.describe("protein goal modes", () => {
     await today.saveWeight(70, { editing: false });
     await expect(protein.target(140)).toBeVisible();
     await settings.open();
+    await expect(settings.field("Grams per kilogram")).toBeChecked();
+    await expect(settings.field("Protein (g/kg)")).toHaveValue("2");
     await settings.field("Fixed grams").check();
     await settings.field("Protein (g)").fill("120");
     await settings.field("Calories").fill("2100");
