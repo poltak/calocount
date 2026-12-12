@@ -43,6 +43,12 @@ export class PublicPageObject {
     return this.panel(title).getByLabel(`${title} range`);
   }
 
+  get weightChart() {
+    return this.panel("Weight trend").getByRole("group", {
+      name: /^Recorded weight/,
+    });
+  }
+
   /** The heading of the saved entries, which only the owner has. */
   get savedEntriesHeading() {
     return this.page.getByRole("heading", { name: /^Saved entries/ });

@@ -92,7 +92,7 @@ export function WeightTrendPanel({
     >
       {chart.hasData ? (
         <ChartFrame
-          ariaLabel={`Recorded weight ${allTime ? `for all time, ${days.length} days` : `for the past ${days.length} days`} in kilograms; missing days are shown as gaps`}
+          ariaLabel={`Recorded weight ${allTime ? (historyRange === "year" ? "for the past year" : `for all time, ${days.length} days`) : `for the past ${days.length} days`} in kilograms; missing days are shown as gaps`}
           density={allTime ? "packed" : trendRange === 30 ? "dense" : "regular"}
           evenColumns
           yTicks={ticks.map((tick, index) => ({

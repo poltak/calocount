@@ -54,6 +54,12 @@ test.describe("the public dashboard panels", () => {
     await expect(visitor.savedEntriesHeading).toBeHidden();
     await expect(visitor.settings).toBeHidden();
 
+    await visitor
+      .trendRange("Weight trend")
+      .selectOption({ label: "Past year" });
+    await expect(visitor.weightChart).toHaveAccessibleName(
+      /Recorded weight for the past year in kilograms/,
+    );
     const range = visitor.trendRange("Calorie trend");
     await expect(range).toHaveValue("7");
     await range.selectOption("30");
