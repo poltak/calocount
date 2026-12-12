@@ -73,6 +73,11 @@ export class SettingsPageObject {
     await this.saveButton.waitFor();
   }
 
+  async close() {
+    await this.dialog.getByRole("button", { name: "Close settings" }).click();
+    await this.dialog.waitFor({ state: "hidden" });
+  }
+
   async save() {
     await this.saveButton.click();
     await this.dialog.waitFor({ state: "hidden" });

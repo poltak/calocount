@@ -1,5 +1,5 @@
 import { APP_NAME } from "@app/common/features/core/utils/app-name";
-import { lazy, Suspense, useMemo } from "react";
+import { useMemo } from "react";
 import { Link, Outlet, Route, Routes, useLocation } from "react-router";
 import { AccountSection } from "../../auth/ui/account-section.js";
 import { AuthProvider, useAuth } from "../../auth/ui/auth-context.js";
@@ -12,6 +12,7 @@ import {
 import { CalendarPanel } from "../../history/ui/calendar-panel.js";
 import { InsightsSection } from "../../insights/ui/insights-section.js";
 import { SettingsButton } from "../../settings/ui/settings-button.js";
+import { SettingsForm } from "../../settings/ui/settings-form.js";
 import { SettingsDialog } from "../../settings/ui/settings-dialog.js";
 import {
   SettingsProvider,
@@ -26,10 +27,6 @@ import { FrontendAppProvider, useFrontendApp } from "./frontend-app-context.js";
 import { ErrorBoundary } from "./error-boundary.js";
 import { PageErrorFallback } from "./error-fallbacks.js";
 import type { ProtectedPageContext } from "./signed-in-user.js";
-
-const SettingsForm = lazy(async () => ({
-  default: (await import("../../settings/ui/settings-form.js")).SettingsForm,
-}));
 
 /** A page without a layout of its own gets this header, with the way out. */
 function ProtectedLayout() {
@@ -114,13 +111,7 @@ function OwnerDashboard() {
       topbarActions={<SettingsButton />}
       belowTopbar={
         <SettingsDialog>
-          <Suspense
-            fallback={
-              <output aria-label="Loading settings">Loading settings…</output>
-            }
-          >
-            <SettingsForm />
-          </Suspense>
+          <SettingsForm />
           <AccountSection />
         </SettingsDialog>
       }
