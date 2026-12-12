@@ -16,6 +16,8 @@ const wranglerEnv = {
   ...process.env,
   CI: "1",
   WRANGLER_SEND_METRICS: "false",
+  // Local D1 setup must not wait for Miniflare to download cf.json.
+  CLOUDFLARE_CF_FETCH_ENABLED: "false",
   WRANGLER_LOG_PATH: path.join(root, ".wrangler", "logs"),
 };
 
