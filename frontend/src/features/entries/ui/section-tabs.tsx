@@ -1,7 +1,7 @@
 import {
   DASHBOARD_SECTIONS,
   type DashboardSection,
-} from "./dashboard-logic.js";
+} from "../utils/dashboard-state.js";
 import { useDashboard } from "./dashboard-context.js";
 
 const LABELS: Record<DashboardSection, string> = {

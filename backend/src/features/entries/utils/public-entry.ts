@@ -176,6 +176,7 @@ export function publicSummaryOf(read: SummaryRead) {
     history: {
       days: read.history.days,
       weights: read.history.weights.map(publicWeightOf),
+      olderWeights: [],
     },
   };
 }

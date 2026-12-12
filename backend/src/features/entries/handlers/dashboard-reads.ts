@@ -22,12 +22,20 @@ export async function readDayOf({
   timeZone,
   date,
 }: DashboardReadProps & { date: string }) {
-  const [day, weight, goals, [cheatDay]] = await Promise.all([
+  const [day, weight, goals, cheatDays] = await Promise.all([
     logic.entryReads.day({ ownerKey, date, timeZone }),
     logic.weights.day({ ownerKey, date }),
     logic.settings.dailyGoals({ ownerKey }),
     logic.cheatDays.range({ ownerKey, from: date, to: date }),
   ]);
+  const [calorieGoal] = calorieTargetsOfDays({
+    dates: [date],
+    dailyGoal: goals.calories,
+    cheatDays,
+  });
+  if (!calorieGoal) {
+    throw new Error("Missing daily calorie target.");
+  }
   const proteinGoal = await proteinGoalOfDay({
     logic,
     ownerKey,
@@ -42,8 +50,8 @@ export async function readDayOf({
     weight,
     proteinGoal,
     calorieGoal: {
-      targetKcal: cheatDay?.dailyCalorieTarget ?? goals.calories,
-      cheatDay: cheatDay !== undefined,
+      targetKcal: calorieGoal.targetKcal,
+      cheatDay: calorieGoal.cheatDay,
     },
   };
 }
@@ -78,7 +86,8 @@ export async function readSummary({
   logic,
   ownerKey,
   timeZone,
-}: DashboardReadProps) {
+  includeOlderWeights = false,
+}: DashboardReadProps & { includeOlderWeights?: boolean }) {
   const [summary, goals] = await Promise.all([
     logic.entryReads.summary({ ownerKey, timeZone }),
     logic.settings.dailyGoals({ ownerKey }),
@@ -113,7 +122,11 @@ export async function readSummary({
       toDate: summary.date,
       timeZone,
     }),
-    logic.weights.range({ ownerKey, from: historyFrom, to: summary.date }),
+    logic.weights.range({
+      ownerKey,
+      from: includeOlderWeights ? "0000-01-01" : historyFrom,
+      to: summary.date,
+    }),
     // The 7 recent days are the last of the 30 trend days.
     logic.cheatDays.range({
       ownerKey,
@@ -166,7 +179,10 @@ export async function readSummary({
           mealCount,
         }),
       ),
-      weights: historyWeights,
+      weights: historyWeights.filter((row) => row.logicalDate >= historyFrom),
+      olderWeights: historyWeights
+        .filter((row) => row.logicalDate < historyFrom)
+        .map(({ logicalDate, weightKg }) => ({ logicalDate, weightKg })),
     },
   };
 }

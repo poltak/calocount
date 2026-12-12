@@ -88,16 +88,16 @@ export function timeZoneNoticeOf({
 /** The trend range, or every day from the first weight when the weight trend shows all time. */
 export function weightTrendDatesOf({
   weightAllTime,
-  historyWeights,
+  allWeights,
   today,
   rangeDates,
 }: {
   weightAllTime: boolean;
-  historyWeights: HistoryWeight[];
+  allWeights: Pick<HistoryWeight, "logicalDate">[];
   today: string | null;
   rangeDates: string[];
 }): string[] {
-  const first = historyWeights[0]?.logicalDate;
+  const first = allWeights[0]?.logicalDate;
   if (!weightAllTime || first === undefined || today === null) {
     return rangeDates;
   }

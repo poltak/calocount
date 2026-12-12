@@ -39,7 +39,7 @@ describe("DashboardLogic history tests", () => {
         await seedEntryAgo(application, 100, { calories: 900, proteinG: 30 });
         await seedEntryAgo(application, 364, { calories: 700 });
         await seedEntryAgo(application, 365, { calories: 600 });
-        await saveWeight(application, dateAgo(application, 200), 81.5);
+        await saveWeight(application, dateAgo(application, 364), 81.5);
         await saveWeight(application, dateAgo(application, 365), 90);
       },
     });
@@ -55,7 +55,11 @@ describe("DashboardLogic history tests", () => {
       mealCount: 1,
     });
     expect(logic.state.historyWeights).toMatchObject([
-      { logicalDate: dateAgo(app, 200), weightKg: 81.5 },
+      { logicalDate: dateAgo(app, 364), weightKg: 81.5 },
+    ]);
+    logic.showAllTimeWeight();
+    expect(logic.weightTrendWeights.map((weight) => weight.weightKg)).toEqual([
+      90, 81.5,
     ]);
   });
 
@@ -65,6 +69,7 @@ describe("DashboardLogic history tests", () => {
       seed: async (application) => {
         await seedEntryAgo(application, 50, { calories: 500 });
         await saveWeight(application, dateAgo(application, 60), 70);
+        await saveWeight(application, dateAgo(application, 400), 81);
       },
     });
 
@@ -74,10 +79,26 @@ describe("DashboardLogic history tests", () => {
     expect(logic.state.historyWeights).toMatchObject([
       { logicalDate: dateAgo(app, 60), weightKg: 70, createdAt: 0 },
     ]);
+    logic.showAllTimeWeight();
+    expect(logic.weightTrendWeights).toEqual(logic.state.historyWeights);
   });
 });
 
 describe("DashboardLogic all-time weight tests", () => {
+  it("should show a sole weight older than the history year", async () => {
+    const { logic, ...app } = await setupTest({
+      seed: async (application) => {
+        await saveWeight(application, dateAgo(application, 400), 70);
+      },
+    });
+    logic.showAllTimeWeight();
+    expect(logic.state.historyWeights).toEqual([]);
+    expect(logic.weightTrendWeights).toMatchObject([
+      { logicalDate: dateAgo(app, 400), weightKg: 70 },
+    ]);
+    expect(logic.weightTrendDates).toHaveLength(401);
+  });
+
   it("should show every day from the first weight to today, and end it when the range changes", async () => {
     const { logic, ...app } = await setupTest({
       seed: async (application) => {

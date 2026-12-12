@@ -10,11 +10,13 @@ export function TrendRangeSelect({
   onChange,
   allTime = false,
   onAllTime,
+  allTimeLabel = "All time",
   label,
 }: {
   value: TrendRange;
   onChange: (range: TrendRange) => void;
   allTime?: boolean;
+  allTimeLabel?: string;
   onAllTime?: () => void;
   /** The name of the panel, such as "Calorie trend". */
   label: string;
@@ -33,7 +35,7 @@ export function TrendRangeSelect({
       >
         <option value={7}>Past 7 days</option>
         <option value={30}>Past 30 days</option>
-        {onAllTime && <option value="all">All time</option>}
+        {onAllTime && <option value="all">{allTimeLabel}</option>}
       </select>
     </label>
   );

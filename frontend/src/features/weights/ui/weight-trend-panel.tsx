@@ -18,6 +18,7 @@ interface WeightTrendPanelProps {
   /** True when the chart shows every day from the first weight, not the trend range. */
   allTime: boolean;
   onTrendRangeChange: (range: TrendRange) => void;
+  historyRange?: "year" | "all";
   onAllTime: () => void;
   selectedDate: string | null;
   /** The owner's button that adds or changes the weight of the day in view. A visitor has none. */
@@ -34,6 +35,7 @@ export function WeightTrendPanel({
   allTime,
   onTrendRangeChange,
   onAllTime,
+  historyRange = "all",
   selectedDate,
   action,
   form,
@@ -58,6 +60,7 @@ export function WeightTrendPanel({
             value={trendRange}
             onChange={onTrendRangeChange}
             allTime={allTime}
+            allTimeLabel={historyRange === "year" ? "Past year" : "All time"}
             onAllTime={onAllTime}
             label="Weight trend"
           />
@@ -168,7 +171,9 @@ export function WeightTrendPanel({
         <output className="chart-empty">
           <strong>
             {allTime
-              ? "No weight records yet"
+              ? historyRange === "year"
+                ? "No weight records for the past year"
+                : "No weight records yet"
               : `No weight records for the past ${trendRange} days`}
           </strong>
           <span>Record a daily weight to see your trend.</span>

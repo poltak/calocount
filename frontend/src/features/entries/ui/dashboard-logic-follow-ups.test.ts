@@ -61,12 +61,35 @@ describe("DashboardLogic day change tests", () => {
   it("should not keep the rows of the day before when the new day cannot be read", async () => {
     const app = await setupTest();
     await seedEntry(app, { name: "Oats" });
+    await app.frontend.api["cheat-days"][":date"].$put({
+      param: { date: todayKey(app) },
+      json: { dailyCalorieTarget: 3000 },
+    });
     await app.logic.loadDashboard();
+    expect(app.logic.state.calorieGoal).toMatchObject({
+      targetKcal: 3000,
+      cheatDay: true,
+    });
     app.transport.goOffline();
 
     await app.logic.selectDate({ date: dateAgo(app, 1) });
 
     expect(app.logic.state.loadDayState).toEqual("error");
+    expect(app.logic.state.calorieGoal).toBeNull();
+    expect(app.logic.state.proteinGoal).toBeNull();
+    expect(
+      app.logic.state.calorieTargets.find(
+        (day) => day.date === dateAgo(app, 1),
+      ),
+    ).toMatchObject({ targetKcal: 2400, cheatDay: false });
+    app.transport.goOnline();
+    await app.logic.selectDate({ date: dateAgo(app, 1) });
+    expect(app.logic.state.loadDayState).toEqual("success");
+    expect(app.logic.state.calorieGoal).toMatchObject({
+      targetKcal: 2400,
+      cheatDay: false,
+    });
+    expect(app.logic.state.proteinGoal).not.toBeNull();
     expect(app.logic.state.loadingDate).toEqual(null);
     expect(app.logic.state.entries).toEqual([]);
   });

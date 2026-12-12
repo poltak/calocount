@@ -57,6 +57,7 @@ export function createDashboardHandlers({ logic }: DashboardHandlerProps) {
         const { ownerKey } = context.get("session");
         const [read, partnerProfileEnabled] = await Promise.all([
           readSummary({
+            includeOlderWeights: true,
             logic,
             ownerKey,
             timeZone: context.req.valid("query").timezone,
