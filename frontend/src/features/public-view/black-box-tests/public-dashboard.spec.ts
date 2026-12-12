@@ -56,6 +56,9 @@ test.describe("public dashboard", () => {
     });
     await visitor.goto();
     await expect(visitor.entry("Public breakfast")).toBeVisible();
+    const weight = visitor.panel("Weight trend");
+    await expect(weight).toContainText("No weight records");
+    await expect(weight).not.toContainText("Record a daily weight");
     await new TodayPageObject(visitorPage).openDayFromCalendar(daysAgo(1));
     await expect(visitor.entry("Older photo")).toBeVisible();
     await expect(

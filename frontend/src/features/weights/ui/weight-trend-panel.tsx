@@ -176,7 +176,7 @@ export function WeightTrendPanel({
                 : "No weight records yet"
               : `No weight records for the past ${trendRange} days`}
           </strong>
-          <span>Record a daily weight to see your trend.</span>
+          {action && <span>Record a daily weight to see your trend.</span>}
         </output>
       )}
     </ChartPanel>
