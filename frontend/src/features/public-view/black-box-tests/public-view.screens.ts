@@ -23,14 +23,30 @@ test("public dashboard", async ({ page, visitorPage }) => {
     });
   }
   // The public view is a setting of the owner, so the owner turns it on through the page.
-  await new TodayPageObject(page).goto();
+  const today = new TodayPageObject(page);
+  await today.goto();
   const settings = new SettingsPageObject(page);
   await settings.open();
   await settings
     .field("Show my log to anyone who opens the site address")
     .check();
   await settings.save();
+  const dashboard = { route: "/", url: "/", contentRoot: "#root" };
+  const year = {
+    ...dashboard,
+    steps: [
+      {
+        role: "combobox",
+        name: "Weight trend range",
+        action: "selectOption",
+        option: "Past year",
+      },
+    ],
+  } as const;
   await captureScreens(visitorPage, [
-    { route: "/", url: "/", contentRoot: "#root" },
+    dashboard,
+    { ...year, state: "weight-year-empty" },
   ]);
+  await today.saveWeight(70, { editing: false });
+  await captureScreens(visitorPage, [{ ...year, state: "weight-year" }]);
 });

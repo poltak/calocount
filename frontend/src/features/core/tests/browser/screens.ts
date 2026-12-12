@@ -17,7 +17,8 @@ export interface Screen {
   steps?: readonly {
     role?: Parameters<Page["getByRole"]>[0];
     name: string;
-    action: "click" | "focus" | "waitFor";
+    action: "click" | "focus" | "waitFor" | "selectOption";
+    option?: string;
     width?: "desktop" | "phone";
   }[];
 }
@@ -111,7 +112,12 @@ export async function captureScreens(
           const target = step.role
             ? page.getByRole(step.role, { name: step.name, exact: true })
             : page.getByText(step.name, { exact: true });
-          if (step.action === "focus") {
+          if (step.action === "selectOption") {
+            if (!step.option) {
+              throw new Error(`Missing option for ${step.name}`);
+            }
+            await target.selectOption({ label: step.option });
+          } else if (step.action === "focus") {
             await target.press("Shift+Tab");
             await page.keyboard.press("Tab");
           } else {

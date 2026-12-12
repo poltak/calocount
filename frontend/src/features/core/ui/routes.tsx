@@ -114,7 +114,11 @@ function OwnerDashboard() {
       topbarActions={<SettingsButton />}
       belowTopbar={
         <SettingsDialog>
-          <Suspense fallback={<output>Loading settings…</output>}>
+          <Suspense
+            fallback={
+              <output aria-label="Loading settings">Loading settings…</output>
+            }
+          >
             <SettingsForm />
           </Suspense>
           <AccountSection />
