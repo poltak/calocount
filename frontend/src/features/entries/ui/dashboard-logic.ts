@@ -99,7 +99,9 @@ export class DashboardLogic extends Logic<
         weight: null,
         proteinGoal: null,
         calorieGoal: null,
+        skipped: false,
         averageCalories: 0,
+        skippedDates: [],
         partnerProfileEnabled: false,
         selectedDate: null,
         entries: [],
@@ -192,6 +194,7 @@ export class DashboardLogic extends Logic<
       selectedDate: date,
       loadingDate: date,
       calorieGoal: null,
+      skipped: false,
       proteinGoal: null,
       statusMessage: null,
     });
@@ -275,14 +278,18 @@ export class DashboardLogic extends Logic<
 
   /** The days that the trend charts show: the last 7 or 30. */
   get visibleTrendDays(): SummaryDay[] {
-    return this.state.trendDays.slice(-this.state.trendRange);
+    return this.state.trendDays
+      .slice(-this.state.trendRange)
+      .filter((day) => !day.skipped);
   }
 
   /** The dates of the weight trend: the trend range, or every day from the first weight. */
   get weightTrendDates(): string[] {
     return weightTrendDatesOf({
       ...this.state,
-      rangeDates: this.visibleTrendDays.map((day) => day.date),
+      rangeDates: this.state.trendDays
+        .slice(-this.state.trendRange)
+        .map((day) => day.date),
     });
   }
 
@@ -364,6 +371,7 @@ export class DashboardLogic extends Logic<
         ? {
             selectedDate: event.date ?? selectedDate,
             calorieGoal: null,
+            skipped: false,
             proteinGoal: null,
             entries: [],
             weight: null,
@@ -426,6 +434,7 @@ export class DashboardLogic extends Logic<
       cheatDayCount: summary.cheatDayCount,
       latestCheatDayTarget: summary.latestCheatDayTarget,
       averageCalories: summary.averageCalories,
+      skippedDates: summary.skippedDates ?? [],
       partnerProfileEnabled: summary.partnerProfileEnabled,
       recentWeights: summary.recentWeights,
       historyDays: summary.history.days,
@@ -441,6 +450,7 @@ export class DashboardLogic extends Logic<
       ...(!keepsSelection &&
         selectedDate !== summary.date && {
           calorieGoal: null,
+          skipped: false,
           proteinGoal: null,
         }),
       selectedDate: keepsSelection ? selectedDate : summary.date,
@@ -509,6 +519,7 @@ export class DashboardLogic extends Logic<
         weight: day.weight,
         proteinGoal: day.proteinGoal,
         calorieGoal: day.calorieGoal,
+        skipped: day.skipped === true,
         loadDayState: "success",
         loadingDate: null,
       });

@@ -1,3 +1,5 @@
+import { z } from "zod";
+import type { BackendLogic } from "../../core/types.js";
 import { Hono } from "hono";
 import { validator } from "../../core/handlers/validator.js";
 import type { ProfileEnvironment } from "../../core/handlers/types.js";
@@ -11,12 +13,26 @@ import {
 import { dateParam, monthQuery, timeZoneQuery } from "./dashboard-schemas.js";
 
 interface DashboardHandlerProps {
-  logic: DashboardReadLogic;
+  logic: DashboardReadLogic & Pick<BackendLogic, "entries">;
 }
 
-/** The reads of the owner dashboard: one day of entries and its weight, a month of totals, and the recent days with the goals and weights. */
 export function createDashboardHandlers({ logic }: DashboardHandlerProps) {
   return new Hono<ProfileEnvironment>()
+    .put(
+      "/days/:date/skipped",
+      validator("param", dateParam),
+      validator("json", z.object({ skipped: z.boolean() })),
+      async (context) => {
+        const { date } = context.req.valid("param");
+        const { skipped } = context.req.valid("json");
+        await logic.entries.setSkipped({
+          ownerKey: context.get("session").ownerKey,
+          date,
+          skipped,
+        });
+        return context.json({ date, skipped }, 200);
+      },
+    )
     .get("/days", validator("query", monthQuery), async (context) => {
       const { ownerKey } = context.get("session");
       const { month, timezone } = context.req.valid("query");
@@ -45,6 +61,7 @@ export function createDashboardHandlers({ logic }: DashboardHandlerProps) {
             weight: read.weight ?? null,
             proteinGoal: read.proteinGoal,
             calorieGoal: read.calorieGoal,
+            ...(read.skipped ? { skipped: true } : {}),
           },
           200,
         );
@@ -78,6 +95,9 @@ export function createDashboardHandlers({ logic }: DashboardHandlerProps) {
             cheatDayCount: read.cheatDayCount,
             latestCheatDayTarget: read.latestCheatDayTarget,
             averageCalories: read.averageCalories,
+            ...(read.skippedDates.length
+              ? { skippedDates: read.skippedDates }
+              : {}),
             recentWeights: read.recentWeights,
             trend: read.trend,
             history: read.history,

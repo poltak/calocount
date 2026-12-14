@@ -260,25 +260,46 @@ function DashboardView(props: DashboardPageProps) {
               onClose: () => logic.closeCalendar(),
               audience: props.audience,
             })}
-          <SectionTabs />
-          <SummaryGrid />
-          {owner && <CheatDayControls />}
-          <div className={cx("content-grid", owner && "has-saved-entries")}>
-            <section className="primary-column">
-              <CalorieTrendPanel />
-              <ProteinTargetPanel />
-              {renderWeightTrend(weightSlot)}
-              <MacroTrendPanel />
-              <NutrientConsistencyPanel />
-              <LastFourWeeksPanel />
-              <MacroPanel />
-              {owner && <SavedEntriesPanel />}
-              {owner && <PlannedEntriesPanel />}
-              <MealsPanel />
-              <NutritionOverview />
+          {state.skipped ? (
+            <section className="panel" aria-label="Tracking skipped">
+              <h2>Not tracking this day</h2>
+              <p>
+                This day does not count toward your averages or change your
+                logging streak.
+              </p>
+              {owner && (
+                <p>
+                  Any saved meals will appear again when you resume tracking.
+                </p>
+              )}
             </section>
-          </div>
-          {renderInsights(insightsSlot)}
+          ) : (
+            <>
+              <SectionTabs />
+              <SummaryGrid />
+            </>
+          )}
+          {owner && <CheatDayControls />}
+          {!state.skipped && (
+            <>
+              <div className={cx("content-grid", owner && "has-saved-entries")}>
+                <section className="primary-column">
+                  <CalorieTrendPanel />
+                  <ProteinTargetPanel />
+                  {renderWeightTrend(weightSlot)}
+                  <MacroTrendPanel />
+                  <NutrientConsistencyPanel />
+                  <LastFourWeeksPanel />
+                  <MacroPanel />
+                  {owner && <SavedEntriesPanel />}
+                  {owner && <PlannedEntriesPanel />}
+                  <MealsPanel />
+                  <NutritionOverview />
+                </section>
+              </div>
+              {renderInsights(insightsSlot)}
+            </>
+          )}
         </>
       ) : (
         <LoadingState />

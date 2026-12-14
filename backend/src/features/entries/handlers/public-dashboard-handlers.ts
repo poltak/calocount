@@ -66,6 +66,7 @@ export function createPublicDashboardHandlers({
             weight: read.weight ? publicWeightOf(read.weight) : null,
             proteinGoal: read.proteinGoal,
             calorieGoal: read.calorieGoal,
+            ...(read.skipped ? { skipped: true } : {}),
           },
           200,
         );

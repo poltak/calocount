@@ -45,6 +45,7 @@ export async function readDayOf({
   });
   return {
     date: day.date,
+    skipped: day.skipped,
     timezone: day.timeZone,
     entries: day.entries,
     weight,
@@ -67,14 +68,17 @@ export async function readMonthOf({
     logic.entryReads.month({ ownerKey, month, timeZone }),
     logic.weights.firstDate({ ownerKey }),
   ]);
-  const firstDates = [read.firstEntryDate, firstWeightDate].filter(
-    (date) => date !== null,
-  );
+  const firstDates = [
+    read.firstEntryDate,
+    firstWeightDate,
+    read.firstSkippedDate,
+  ].filter((date) => date !== null);
   return {
     month: read.month,
     timezone: read.timeZone,
     firstDate: firstDates.toSorted()[0] ?? null,
     days: read.days,
+    ...(read.skippedDates.length ? { skippedDates: read.skippedDates } : {}),
   };
 }
 
@@ -99,7 +103,7 @@ export async function readSummary({
     trendWeights,
     weightBefore,
     todayProtein,
-    historyDays,
+    { days: historyDays, skipped },
     historyWeights,
     cheatDays,
     latestCheatDayTarget,
@@ -137,7 +141,12 @@ export async function readSummary({
   ]);
   const calorieTargetsOf = (dates: readonly string[]) =>
     calorieTargetsOfDays({ dates, dailyGoal: goals.calories, cheatDays });
-  const calorieTargets = calorieTargetsOf(summary.days.map((day) => day.date));
+  const trendDates = summary.trendDays
+    .filter((day) => !day.skipped)
+    .map((day) => day.date);
+  const calorieTargets = calorieTargetsOf(
+    summary.days.filter((day) => !day.skipped).map((day) => day.date),
+  );
   return {
     date: summary.date,
     timezone: summary.timeZone,
@@ -150,18 +159,17 @@ export async function readSummary({
     calorieTargets,
     cheatDayCount: calorieTargets.filter(({ cheatDay }) => cheatDay).length,
     latestCheatDayTarget,
+    skippedDates: [...skipped],
     averageCalories: summary.averageCalories,
     recentWeights: trendWeights.filter(
       (weight) => weight.logicalDate >= firstDate,
     ),
     trend: {
       days: summary.trendDays,
-      calorieTargets: calorieTargetsOf(
-        summary.trendDays.map((day) => day.date),
-      ),
+      calorieTargets: calorieTargetsOf(trendDates),
       weights: trendWeights,
       proteinTargets: proteinTargetsOfDays({
-        dates: summary.trendDays.map((day) => day.date),
+        dates: trendDates,
         goals,
         weights: trendWeights,
         weightBefore,

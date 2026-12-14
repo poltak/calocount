@@ -12,7 +12,7 @@ import type { FrontendLogicProps } from "../../core/logic/types.js";
 import type { EntryEvent } from "../types.js";
 import { cheatDayDraftTarget, parseCalorieTarget } from "../utils/cheat-day.js";
 
-type CheatDayProps = FrontendLogicProps<never, never, "cheat-days">;
+type CheatDayProps = FrontendLogicProps<never, never, "cheat-days" | "days">;
 
 interface CheatDayState {
   /** True while the form of the day in `date` is open. */
@@ -24,6 +24,8 @@ interface CheatDayState {
   saveState: TaskState;
   saveError: string | null;
   saveFieldErrors: TaskFieldErrors | null;
+  trackingState: TaskState;
+  trackingError: string | null;
   removeState: TaskState;
   removeError: string | null;
 }
@@ -47,6 +49,8 @@ export class CheatDayLogic extends Logic<
         saveState: "pristine",
         saveError: null,
         saveFieldErrors: null,
+        trackingState: "pristine",
+        trackingError: null,
         removeState: "pristine",
         removeError: null,
       },
@@ -56,7 +60,9 @@ export class CheatDayLogic extends Logic<
   /** True while a request of this Logic runs, so the page can hold the other actions. */
   get busy(): boolean {
     return (
-      this.state.saveState === "running" || this.state.removeState === "running"
+      this.state.trackingState === "running" ||
+      this.state.saveState === "running" ||
+      this.state.removeState === "running"
     );
   }
 
@@ -129,6 +135,28 @@ export class CheatDayLogic extends Logic<
       await this.events.emit({
         type: "entriesChanged",
         message: "Cheat day saved.",
+      });
+    });
+  }
+
+  async setSkipped({
+    date,
+    skipped,
+  }: {
+    date: string;
+    skipped: boolean;
+  }): Promise<void> {
+    await this.executeTask("tracking", async () => {
+      const response = await this.deps.api.days[":date"].skipped.$put(
+        { param: { date: encodeApiParam(date) }, json: { skipped } },
+        { init: { signal: this.signal } },
+      );
+      await requireApiSuccess(response);
+      await this.events.emit({
+        type: "entriesChanged",
+        message: skipped
+          ? "Tracking skipped for this day."
+          : "Tracking resumed for this day.",
       });
     });
   }

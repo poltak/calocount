@@ -20,6 +20,30 @@ export function CheatDayControls() {
   if (selectedDate === null) {
     return null;
   }
+  const { skipped, today } = dashboard.state;
+  const trackingControl = today !== null && selectedDate <= today && (
+    <>
+      <button
+        className="cheat-day-button"
+        type="button"
+        disabled={busy || dashboard.state.loadDayState !== "success"}
+        aria-busy={state.trackingState === "running"}
+        onClick={() =>
+          void logic.setSkipped({ date: selectedDate, skipped: !skipped })
+        }
+      >
+        {skipped
+          ? "Resume tracking"
+          : selectedDate === today
+            ? "Skip tracking today"
+            : "Skip tracking for this day"}
+      </button>
+      {state.trackingError && <p role="alert">{state.trackingError}</p>}
+    </>
+  );
+  if (skipped) {
+    return <div className="cheat-day-controls">{trackingControl}</div>;
+  }
   const target = calorieTargetOfDay({
     date: selectedDate,
     dayGoal: calorieGoal,
@@ -82,6 +106,7 @@ export function CheatDayControls() {
   }
   return (
     <div className="cheat-day-controls">
+      {trackingControl}
       {target.cheatDay ? (
         <>
           <button

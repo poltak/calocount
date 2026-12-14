@@ -109,8 +109,8 @@ export async function readDashboard({
   });
   const currentProtein = proteinByDate.at(-1);
 
-  const week = summary.days;
-  const today = summary.trendDays.at(-1);
+  const week = summary.days.filter((day) => !day.skipped);
+  const today = week.find((day) => day.date === date);
   const completeEntries = recent.entries.filter(
     ({ meal }) => meal.status === "complete",
   );
@@ -153,16 +153,24 @@ export async function readDashboard({
     sevenDay: {
       calories: roundAmount(week.reduce((sum, day) => sum + day.calories, 0)),
       proteinG: roundAmount(week.reduce((sum, day) => sum + day.proteinG, 0)),
-      averageCalories: roundAmount(summary.averageCalories),
-      averageProteinG: roundAmount(summary.averageProteinG),
+      averageCalories:
+        summary.averageCalories === null
+          ? null
+          : roundAmount(summary.averageCalories),
+      averageProteinG:
+        summary.averageProteinG === null
+          ? null
+          : roundAmount(summary.averageProteinG),
       daysWithMeals: week.filter((day) => day.mealCount > 0).length,
       trend: week.map(publicDayTotals),
     },
     trend: {
-      byDate: summary.trendDays.map((day) => ({
-        ...publicDayTotals(day),
-        nutrients: publicAggregates(day.nutrients),
-      })),
+      byDate: summary.trendDays
+        .filter((day) => !day.skipped)
+        .map((day) => ({
+          ...publicDayTotals(day),
+          nutrients: publicAggregates(day.nutrients),
+        })),
       // Newest first, as the old app listed them.
       weights: weights
         .filter((weight) => weight.logicalDate >= trendStart)

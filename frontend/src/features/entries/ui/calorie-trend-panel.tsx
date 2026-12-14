@@ -38,7 +38,7 @@ export function CalorieTrendPanel() {
       ? goal
       : calorieTargets.reduce((sum, day) => sum + day.targetKcal, 0) /
         calorieTargets.length;
-  const comparison = compareAverageToTarget(averageCalories, weekTarget);
+  const comparison = compareAverageToTarget(averageCalories ?? 0, weekTarget);
   const scale = calculateCalorieChartScale(
     days.map((day) => day.calories),
     Math.max(goal, ...days.map((day) => targetOf(day.date))),
@@ -57,15 +57,19 @@ export function CalorieTrendPanel() {
         />
       }
       summary={
-        <span>
-          <strong>{`${formatKcal(Math.round(averageCalories))} kcal`}</strong>{" "}
-          7-day average
-          {comparison.direction === "at"
-            ? " · at target"
-            : ` · ${comparison.percentage}% ${comparison.direction} target`}
-          {cheatDayCount > 0 &&
-            ` · ${cheatDayCount} cheat ${cheatDayCount === 1 ? "day" : "days"} in the last 7 days`}
-        </span>
+        averageCalories === null ? (
+          <span>No days to average</span>
+        ) : (
+          <span>
+            <strong>{`${formatKcal(Math.round(averageCalories))} kcal`}</strong>{" "}
+            7-day average
+            {comparison.direction === "at"
+              ? " · at target"
+              : ` · ${comparison.percentage}% ${comparison.direction} target`}
+            {cheatDayCount > 0 &&
+              ` · ${cheatDayCount} cheat ${cheatDayCount === 1 ? "day" : "days"} in the last 7 days`}
+          </span>
+        )
       }
       legend={
         <>
@@ -85,7 +89,7 @@ export function CalorieTrendPanel() {
       }
     >
       <BarChart
-        ariaLabel={`Calorie intake for the past ${days.length} days compared with a ${goal} calorie target`}
+        ariaLabel={`Calorie intake for the past ${trendRange} days compared with a ${goal} calorie target`}
         dense={trendRange === 30}
         yTicks={scale.tickValues.map((value) => ({
           value,

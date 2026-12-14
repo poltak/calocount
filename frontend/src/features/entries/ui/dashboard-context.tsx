@@ -93,7 +93,7 @@ export function DashboardProvider({
     () => ({
       storage: {},
       services: {},
-      api: { "cheat-days": app.api["cheat-days"] },
+      api: { days: app.api.days, "cheat-days": app.api["cheat-days"] },
     }),
     [app],
   );

@@ -150,7 +150,13 @@ interface AiRunTable {
   createdAt: number;
 }
 
+export interface SkippedDayTable extends BaseTable {
+  ownerKey: string;
+  logicalDate: string;
+}
+
 export interface EntriesTables {
+  skippedDays: SkippedDayTable;
   mealLogs: MealLogTable;
   mealItems: MealItemTable;
   mealRevisions: MealRevisionTable;

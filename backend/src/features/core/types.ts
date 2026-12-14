@@ -14,6 +14,7 @@ import type { EntriesLogic } from "../entries/logic/entries-logic.js";
 import type { EntryReadsLogic } from "../entries/logic/entry-reads-logic.js";
 import type { SavedEntriesLogic } from "../entries/logic/saved-entries-logic.js";
 import type { EntriesStorage } from "../entries/storage/entries-storage.js";
+import type { SkippedDaysStorage } from "../entries/storage/skipped-days-storage.js";
 import type { PhotosStorage } from "../entries/storage/photos-storage.js";
 import type { PhotoCleanupLogic } from "../entries/logic/photo-cleanup-logic.js";
 import type { BlackBoxLogic } from "../black-box/logic/black-box-logic.js";
@@ -37,6 +38,7 @@ export interface BackendStorage {
   cheatDays: CheatDaysStorage;
   entries: EntriesStorage;
   health: HealthStorage;
+  entriesSkippedDays: SkippedDaysStorage;
   entriesPhotos: PhotosStorage;
   settings: SettingsStorage;
   weights: WeightsStorage;

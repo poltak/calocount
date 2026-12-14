@@ -2,7 +2,14 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { setupLogicTest } from "../../core/tests/full-application.js";
 import { CheatDayLogic } from "./cheat-day-logic.js";
 import { DashboardLogic } from "./dashboard-logic.js";
-import { dateAgo, todayKey } from "./entry-test-helpers.js";
+import {
+  dateAgo,
+  todayKey,
+  seedEntry,
+  startOfToday,
+  DAY_MS,
+  HOUR_MS,
+} from "./entry-test-helpers.js";
 
 /** A cheat day Logic, and a dashboard that reads again after each of its changes. */
 async function setupTest() {
@@ -274,5 +281,52 @@ describe("CheatDayLogic failure tests", () => {
     await logic.remove({ date });
     expect(logic.state.removeState).toEqual("error");
     expect(logic.state.removeError).not.toEqual(null);
+  });
+});
+
+describe("Skipped dates", () => {
+  it("should omit a skipped date from averages and pause the streak until tracking resumes", async () => {
+    const app = await setupTest();
+    const { logic, dashboard } = app;
+    const date = dateAgo(app, 1);
+    const start = startOfToday(app);
+    const clock = app.backend.services.clock;
+    clock.advance(start + 10 * HOUR_MS - clock.now());
+    await seedEntry(app, { consumedAt: start - 2 * DAY_MS, calories: 600 });
+    await seedEntry(app, { consumedAt: start - DAY_MS, calories: 900 });
+    await seedEntry(app, { consumedAt: start, calories: 300 });
+    await dashboard.selectDate({ date });
+    logic.openForm({
+      date,
+      currentTarget: null,
+      latestCheatDayTarget: null,
+      dailyGoal: 2400,
+    });
+    await logic.save();
+    expect(dashboard.state.averageCalories).toEqual(250);
+    await logic.setSkipped({ date, skipped: true });
+    expect(logic.state.trackingState).toEqual("success");
+    expect(dashboard.state.skipped).toEqual(true);
+    expect(dashboard.state.entries).toEqual([]);
+    expect(dashboard.state.cheatDayCount).toEqual(0);
+    expect(dashboard.state.averageCalories).toEqual(120);
+    expect(dashboard.loggingStreak).toEqual(2);
+    expect(dashboard.visibleTrendDays.map((day) => day.date)).not.toContain(
+      date,
+    );
+    await logic.setSkipped({ date, skipped: false });
+    expect(dashboard.state.skipped).toEqual(false);
+    expect(dashboard.state.entries).toHaveLength(1);
+    expect(dashboard.state.cheatDayCount).toEqual(1);
+    expect(dashboard.state.averageCalories).toEqual(250);
+    expect(dashboard.loggingStreak).toEqual(3);
+  });
+  it("should have no average when all days are skipped", async () => {
+    const app = await setupTest();
+    for (let i = 0; i < 7; i++) {
+      await app.logic.setSkipped({ date: dateAgo(app, i), skipped: true });
+    }
+    expect(app.dashboard.state.averageCalories).toEqual(null);
+    expect(app.dashboard.loggingStreak).toEqual(0);
   });
 });

@@ -22,7 +22,7 @@ import { newId } from "../utils/ids.js";
 import { newPhotoKey, type PhotoUpload } from "../utils/meal-photo.js";
 
 type EntriesProps = BackendLogicProps<
-  "entries" | "entriesPhotos",
+  "entries" | "entriesPhotos" | "entriesSkippedDays",
   "clock" | "logger" | "images" | "photoDownload"
 > &
   BackendAtomicProps;
@@ -53,6 +53,28 @@ const NOT_FOUND = {
 export class EntriesLogic extends Logic<EntriesProps, Record<string, never>> {
   constructor(deps: EntriesProps) {
     super({ deps, initialState: {} });
+  }
+
+  async setSkipped({
+    ownerKey,
+    date,
+    skipped,
+  }: {
+    ownerKey: string;
+    date: string;
+    skipped: boolean;
+  }) {
+    if (!skipped) {
+      return this.deps.storage.entriesSkippedDays.resume({ ownerKey, date });
+    }
+    const now = this.deps.services.clock.now();
+    await this.deps.storage.entriesSkippedDays.skip({
+      id: crypto.randomUUID(),
+      ownerKey,
+      logicalDate: date,
+      createdAt: now,
+      updatedAt: now,
+    });
   }
 
   /**

@@ -243,3 +243,37 @@ test.describe("public summary history", () => {
     }
   });
 });
+
+test("should omit a skipped date from public totals and restore the saved meal on resume", async ({
+  ownerRequest,
+  anonymousRequest,
+  apiOrigin,
+}) => {
+  const date = new Date(TEST_TIME).toISOString().slice(0, 10);
+  await ownerRequest.patch(`${apiOrigin}/api/settings`, {
+    data: { publicViewEnabled: true, timezone: "UTC" },
+  });
+  const meal = await ownerRequest.post(`${apiOrigin}/api/meals`, {
+    data: { consumedAt: TEST_TIME, items: [{ name: "Toast", calories: 300 }] },
+  });
+  expect(meal.status()).toBe(201);
+  const url = `${apiOrigin}/api/days/${date}/skipped`;
+  const skipped = await ownerRequest.put(url, { data: { skipped: true } });
+  expect(skipped.status()).toBe(200);
+  const summary = `${apiOrigin}/api/public/summary`;
+  const daily = await anonymousRequest.get(summary + "?view=daily");
+  expect(await daily.json()).toMatchObject({ days: [], skippedDates: [date] });
+  const dashboard = await anonymousRequest.get(summary);
+  expect(await dashboard.json()).toMatchObject({
+    today: null,
+    recentMeals: [],
+    sevenDay: { calories: 0 },
+  });
+  const dayUrl = summary + "?view=day&date=" + date;
+  const day = await anonymousRequest.get(dayUrl);
+  expect(await day.json()).toMatchObject({ skipped: true, meals: [] });
+  const resumed = await ownerRequest.put(url, { data: { skipped: false } });
+  expect(resumed.status()).toBe(200);
+  const restored = await anonymousRequest.get(dayUrl);
+  expect((await restored.json()).meals).toHaveLength(1);
+});

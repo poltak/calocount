@@ -169,12 +169,14 @@ export function createToolCaller({ logic, services, config }: ToolCallProps): {
             photoStatus,
           }),
         ),
-        daily_totals: {
-          date: today.date,
-          kcal: today.calories,
-          protein: today.proteinG,
-          meal_count: today.mealCount,
-        },
+        daily_totals: today.skipped
+          ? { date: today.date, skipped: true }
+          : {
+              date: today.date,
+              kcal: today.calories,
+              protein: today.proteinG,
+              meal_count: today.mealCount,
+            },
       },
     });
   };

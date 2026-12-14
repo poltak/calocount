@@ -250,3 +250,13 @@ Plans live in `planned_entries`. Reads of eaten meals use `meal_logs`, which
 keeps plans out of the day's eaten totals. Consuming a plan inserts the meal
 and its items and deletes the plan in one batch. The meal ID comes from the
 plan ID, so a retry finds the same meal.
+
+## Skipped dates
+
+A profile can skip a date and resume tracking on that date. The date uses
+the same local calendar as the food log. A skip hides meals and plans on
+the dashboard. It preserves saved meals, plans and the calorie target.
+The food averages, trends and cheat day count omit the date. A skipped
+date neither adds to a logging streak nor ends it. Weight records remain
+independent of food tracking. The JSON export includes the saved meals
+and the list of skipped dates.

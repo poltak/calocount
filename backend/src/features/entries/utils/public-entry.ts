@@ -166,6 +166,7 @@ export function publicSummaryOf(read: SummaryRead) {
     cheatDayCount: read.cheatDayCount,
     latestCheatDayTarget: read.latestCheatDayTarget,
     averageCalories: read.averageCalories,
+    ...(read.skippedDates.length ? { skippedDates: read.skippedDates } : {}),
     recentWeights: read.recentWeights.map(publicWeightOf),
     trend: {
       days: read.trend.days,

@@ -13,7 +13,10 @@ import { serialiseEntry } from "../utils/entry-rows.js";
 import { summariseDays } from "../utils/nutrition-days.js";
 import { insightEntryOf } from "../utils/insight-entry.js";
 
-type EntryReadsProps = BackendLogicProps<"entries", "clock">;
+type EntryReadsProps = BackendLogicProps<
+  "entries" | "entriesSkippedDays",
+  "clock"
+>;
 
 /** The recent days show in the date strip and the summary cards. */
 const RECENT_DAY_COUNT = 7;
@@ -42,6 +45,16 @@ export class EntryReadsLogic extends Logic<
     super({ deps, initialState: {} });
   }
 
+  async isSkipped({ ownerKey, date }: { ownerKey: string; date: string }) {
+    return (
+      await this.deps.storage.entriesSkippedDays.skippedDates({
+        ownerKey,
+        from: date,
+        to: date,
+      })
+    ).has(date);
+  }
+
   /** The entries of one logical date, counted in the given timezone. */
   async day({
     ownerKey,
@@ -51,14 +64,27 @@ export class EntryReadsLogic extends Logic<
     ownerKey: string;
     date: string;
     timeZone: string | undefined;
-  }): Promise<{ date: string; timeZone: string; entries: MealWithItems[] }> {
+  }): Promise<{
+    date: string;
+    timeZone: string;
+    entries: MealWithItems[];
+    skipped: boolean;
+  }> {
     const calendar = zonedCalendar(resolveTimeZone(timeZone));
-    const entries = await this.deps.storage.entries.listEntriesInRange({
-      ownerKey,
-      from: calendar.firstInstant(date),
-      to: calendar.firstInstant(shiftDateKey(date, 1)),
-    });
-    return { date, timeZone: calendar.timeZone, entries };
+    const skipped = await this.isSkipped({ ownerKey, date });
+    const entries = skipped
+      ? []
+      : await this.deps.storage.entries.listEntriesInRange({
+          ownerKey,
+          from: calendar.firstInstant(date),
+          to: calendar.firstInstant(shiftDateKey(date, 1)),
+        });
+    return {
+      date,
+      timeZone: calendar.timeZone,
+      entries,
+      skipped,
+    };
   }
 
   /**
@@ -120,6 +146,11 @@ export class EntryReadsLogic extends Logic<
       from: calendar.firstInstant(startDate),
       to: calendar.firstInstant(shiftDateKey(endDate, 1)),
     });
+    const skipped = await this.deps.storage.entriesSkippedDays.skippedDates({
+      ownerKey,
+      from: startDate,
+      to: endDate,
+    });
     return {
       timeZone: calendar.timeZone,
       days: summariseDays({
@@ -127,7 +158,7 @@ export class EntryReadsLogic extends Logic<
         startDate,
         dayCount,
         dateKey: calendar.dateKey,
-      }),
+      }).filter((day) => !skipped.has(day.date)),
     };
   }
 
@@ -141,18 +172,16 @@ export class EntryReadsLogic extends Logic<
   }) {
     const calendar = zonedCalendar(resolveTimeZone(timeZone));
     const date = calendar.dateKey(this.deps.services.clock.now());
+    const { entries, skipped } = await this.day({ ownerKey, date, timeZone });
     const [day] = summariseDays({
-      entries: await this.deps.storage.entries.listEntriesInRange({
-        ownerKey,
-        from: calendar.firstInstant(date),
-        to: calendar.firstInstant(shiftDateKey(date, 1)),
-      }),
+      entries,
       startDate: date,
       dayCount: 1,
       dateKey: calendar.dateKey,
     });
     return {
       date,
+      skipped,
       calories: day?.totals.caloriesKcal ?? 0,
       proteinG: day?.totals.proteinG ?? 0,
       mealCount: day?.mealCount ?? 0,
@@ -180,6 +209,13 @@ export class EntryReadsLogic extends Logic<
       }
     }
     return {
+      skippedDates: [
+        ...(await this.deps.storage.entriesSkippedDays.skippedDates({
+          ownerKey,
+          from: "0000-01-01",
+          to: "9999-12-31",
+        })),
+      ],
       exportedAt: this.deps.services.clock.now(),
       entries: readEntries(),
       aiRuns,
@@ -223,9 +259,17 @@ export class EntryReadsLogic extends Logic<
       from: calendar.firstInstant(fromDate),
       to: calendar.firstInstant(shiftDateKey(toDate, 1)),
     });
+    const skipped = await this.deps.storage.entriesSkippedDays.skippedDates({
+      ownerKey,
+      from: fromDate,
+      to: toDate,
+    });
     const byDate = new Map<string, DayTotals>();
     for (const meal of meals) {
       const date = calendar.dateKey(meal.consumedAt);
+      if (skipped.has(date)) {
+        continue;
+      }
       const day = byDate.get(date) ?? {
         date,
         calories: 0,
@@ -241,9 +285,12 @@ export class EntryReadsLogic extends Logic<
       day.mealCount += 1;
       byDate.set(date, day);
     }
-    return [...byDate.values()].toSorted((left, right) =>
-      left.date.localeCompare(right.date),
-    );
+    return {
+      skipped,
+      days: [...byDate.values()].toSorted((left, right) =>
+        left.date.localeCompare(right.date),
+      ),
+    };
   }
 
   /**
@@ -266,12 +313,20 @@ export class EntryReadsLogic extends Logic<
       from: calendar.firstInstant(firstDate),
       to: calendar.firstInstant(shiftDateKey(date, 1)),
     });
+    const skipped = await this.deps.storage.entriesSkippedDays.skippedDates({
+      ownerKey,
+      from: firstDate,
+      to: date,
+    });
     const byDate = new Map<string, MealWithItems[]>();
     for (const entry of entries) {
       if (entry.meal.status !== "complete") {
         continue;
       }
       const key = calendar.dateKey(entry.meal.consumedAt);
+      if (skipped.has(key)) {
+        continue;
+      }
       byDate.set(key, [...(byDate.get(key) ?? []), entry]);
     }
     const trendDays = Array.from({ length: TREND_DAY_COUNT }, (_, index) => {
@@ -279,6 +334,7 @@ export class EntryReadsLogic extends Logic<
       const dayEntries = byDate.get(dayDate) ?? [];
       return {
         date: dayDate,
+        ...(skipped.has(dayDate) ? { skipped: true } : {}),
         calories: sum(dayEntries.map(({ meal }) => meal.totalCalories)),
         proteinG: sum(dayEntries.map(({ meal }) => meal.totalProteinG)),
         carbsG: sum(dayEntries.map(({ meal }) => meal.totalCarbsG)),
@@ -289,16 +345,22 @@ export class EntryReadsLogic extends Logic<
     });
     const days = trendDays.slice(-RECENT_DAY_COUNT);
     const includeToday = calendar.hour(now) >= AVERAGE_INCLUDES_TODAY_FROM_HOUR;
-    const averaged = includeToday ? days : days.slice(0, -1);
+    const averaged = (includeToday ? days : days.slice(0, -1)).filter(
+      (day) => !day.skipped,
+    );
     return {
       date,
       timeZone: calendar.timeZone,
       days,
       trendDays,
       averageCalories:
-        sum(averaged.map((day) => day.calories)) / averaged.length,
+        averaged.length === 0
+          ? null
+          : sum(averaged.map((day) => day.calories)) / averaged.length,
       averageProteinG:
-        sum(averaged.map((day) => day.proteinG)) / averaged.length,
+        averaged.length === 0
+          ? null
+          : sum(averaged.map((day) => day.proteinG)) / averaged.length,
     };
   }
 
@@ -323,7 +385,17 @@ export class EntryReadsLogic extends Logic<
       from: calendar.firstInstant(shiftDateKey(date, -daysBefore)),
       to: calendar.firstInstant(shiftDateKey(date, 1)),
     });
-    return { date, entries };
+    const skipped = await this.deps.storage.entriesSkippedDays.skippedDates({
+      ownerKey,
+      from: shiftDateKey(date, -daysBefore),
+      to: date,
+    });
+    return {
+      date,
+      entries: entries.filter(
+        ({ meal }) => !skipped.has(calendar.dateKey(meal.consumedAt)),
+      ),
+    };
   }
 
   /**
@@ -348,6 +420,11 @@ export class EntryReadsLogic extends Logic<
       }),
       this.deps.storage.entries.findFirstCompleteConsumedAt({ ownerKey }),
     ]);
+    const skipped = await this.deps.storage.entriesSkippedDays.skippedDates({
+      ownerKey,
+      from: "0000-01-01",
+      to: month + "-31",
+    });
     const totals = new Map<
       string,
       { calories: number; proteinG: number; mealCount: number }
@@ -357,6 +434,9 @@ export class EntryReadsLogic extends Logic<
         continue;
       }
       const date = calendar.dateKey(meal.consumedAt);
+      if (skipped.has(date)) {
+        continue;
+      }
       const day = totals.get(date) ?? {
         calories: 0,
         proteinG: 0,
@@ -371,6 +451,8 @@ export class EntryReadsLogic extends Logic<
     return {
       month,
       timeZone: calendar.timeZone,
+      firstSkippedDate: [...skipped][0] ?? null,
+      skippedDates: [...skipped].filter((date) => date.startsWith(month)),
       firstEntryDate:
         firstEntryAt === undefined ? null : calendar.dateKey(firstEntryAt),
       days: [...totals]
@@ -399,12 +481,21 @@ export class EntryReadsLogic extends Logic<
       from: calendar.firstInstant(fromDate),
       to: calendar.firstInstant(shiftDateKey(toDate, 1)),
     });
+    const skipped = await this.deps.storage.entriesSkippedDays.skippedDates({
+      ownerKey,
+      from: fromDate,
+      to: toDate,
+    });
     return {
       timeZone: calendar.timeZone,
       fromDate,
       toDate,
       entries: entries
-        .filter(({ meal }) => meal.status === "complete")
+        .filter(
+          ({ meal }) =>
+            meal.status === "complete" &&
+            !skipped.has(calendar.dateKey(meal.consumedAt)),
+        )
         .map((entry) =>
           insightEntryOf({
             entry,

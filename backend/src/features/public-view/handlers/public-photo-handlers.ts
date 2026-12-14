@@ -1,3 +1,4 @@
+import { zonedCalendar } from "@app/common/features/core/utils/logical-date";
 import { Hono, type Context } from "hono";
 import type { AppConfig, BackendLogic } from "../../core/types.js";
 import {
@@ -65,6 +66,10 @@ export function createPublicPhotoHandlers({
     }
     const today = await logic.entryReads.today({ ownerKey, timeZone });
     if (
+      (await logic.entryReads.isSkipped({
+        ownerKey,
+        date: zonedCalendar(timeZone).dateKey(meal.consumedAt),
+      })) ||
       !isWithinPublicPhotoWindow({
         consumedAt: meal.consumedAt,
         summaryDate: today.date,

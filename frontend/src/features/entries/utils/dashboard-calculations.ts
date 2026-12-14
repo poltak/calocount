@@ -189,22 +189,27 @@ export function calorieDayStatus({
   return ratio < 0.95 ? "under" : "near";
 }
 
-/** The days in a row that have an entry, counted back from `endDate`. A day that the list lacks ends the count. */
+/** A skipped date keeps the streak but adds no day to it. */
 export function calculateLoggingStreak({
   days,
   endDate,
+  skippedDates,
 }: {
   days: readonly { date: string; mealCount: number }[];
   endDate: string;
+  skippedDates: string[];
 }): number {
   const mealCountByDate = new Map(days.map((day) => [day.date, day.mealCount]));
+  const skipped = new Set(skippedDates);
   let streak = 0;
   for (
     let date = endDate;
-    (mealCountByDate.get(date) ?? 0) > 0;
+    skipped.has(date) || (mealCountByDate.get(date) ?? 0) > 0;
     date = shiftDateKey(date, -1)
   ) {
-    streak += 1;
+    if (!skipped.has(date)) {
+      streak += 1;
+    }
   }
   return streak;
 }

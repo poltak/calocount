@@ -57,7 +57,10 @@ export function fourWeekBalanceOf({
 export function loggingStreakOf({
   today,
   historyDays,
-}: Pick<HistoryState, "today" | "historyDays">): number {
+  skippedDates,
+}: Pick<HistoryState, "today" | "historyDays"> & {
+  skippedDates: string[];
+}): number {
   if (today === null) {
     return 0;
   }
@@ -66,6 +69,7 @@ export function loggingStreakOf({
   );
   return calculateLoggingStreak({
     days: historyDays,
+    skippedDates,
     endDate: todayLogged ? today : shiftDateKey(today, -1),
   });
 }

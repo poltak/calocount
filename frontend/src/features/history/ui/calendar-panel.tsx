@@ -122,6 +122,7 @@ export function CalendarPanel({
             // oxlint-disable-next-line react/no-array-index-key
             return <span key={index} className="calendar-day is-outside" />;
           }
+          const skipped = loaded?.skippedDates?.includes(cell.date);
           const totals = totalsByDate.get(cell.date);
           const dayLabel = `${weekdayOf(cell.date)}, ${fullDateLabel(cell.date)}`;
           return (
@@ -137,13 +138,16 @@ export function CalendarPanel({
               disabled={disabled || cell.date > today}
               aria-pressed={cell.date === selectedDate}
               aria-label={
-                totals
-                  ? `${dayLabel}: ${formatKcal(Math.round(totals.calories))} kilocalories, ${numberFormatter.format(totals.proteinG)} grams of protein`
-                  : `${dayLabel}: no entries`
+                skipped
+                  ? dayLabel + ", tracking skipped"
+                  : totals
+                    ? `${dayLabel}: ${formatKcal(Math.round(totals.calories))} kilocalories, ${numberFormatter.format(totals.proteinG)} grams of protein`
+                    : `${dayLabel}: no entries`
               }
               onClick={() => onSelectDate(cell.date)}
             >
               <span className="calendar-day-number">{cell.dayOfMonth}</span>
+              {skipped && <span className="calendar-day-calories">Off</span>}
               {totals && (
                 <>
                   <span className="calendar-day-calories">

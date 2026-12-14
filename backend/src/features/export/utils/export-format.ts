@@ -35,6 +35,7 @@ export interface ExportData {
   entries: AsyncIterable<ExportedEntry>;
   plannedEntries: unknown[];
   cheatDays: unknown[];
+  skippedDates: string[];
   settings: unknown;
   weights: unknown[];
   goalChanges: unknown[];
@@ -114,6 +115,7 @@ async function* jsonChunks(
     exportedAt: exportedAt.toISOString(),
     plannedEntries: data.plannedEntries,
     cheatDays: data.cheatDays,
+    ...(data.skippedDates.length ? { skippedDates: data.skippedDates } : {}),
     settings: data.settings,
     weights: data.weights,
     goalChanges: data.goalChanges,

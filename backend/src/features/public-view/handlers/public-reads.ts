@@ -76,13 +76,14 @@ export async function readDaily({ logic, ownerKey, timeZone }: ReadProps) {
       .toSorted()[0] ?? toDate;
   const fromDate =
     firstTrackedDate < earliestDate ? earliestDate : firstTrackedDate;
-  const [totals, weights, proteinGoal, cheatDays, goals] = await Promise.all([
-    logic.entryReads.dayTotals({ ownerKey, fromDate, toDate, timeZone }),
-    logic.weights.range({ ownerKey, from: fromDate, to: toDate }),
-    proteinGoalOf({ logic, ownerKey, timeZone, date: toDate, settings }),
-    logic.cheatDays.range({ ownerKey, from: fromDate, to: toDate }),
-    logic.settings.dailyGoals({ ownerKey }),
-  ]);
+  const [{ days: totals, skipped }, weights, proteinGoal, cheatDays, goals] =
+    await Promise.all([
+      logic.entryReads.dayTotals({ ownerKey, fromDate, toDate, timeZone }),
+      logic.weights.range({ ownerKey, from: fromDate, to: toDate }),
+      proteinGoalOf({ logic, ownerKey, timeZone, date: toDate, settings }),
+      logic.cheatDays.range({ ownerKey, from: fromDate, to: toDate }),
+      logic.settings.dailyGoals({ ownerKey }),
+    ]);
   const calendar = zonedCalendar(timeZone);
   const totalsByDate = new Map(totals.map((day) => [day.date, day]));
   const weightByDate = new Map(
@@ -90,7 +91,9 @@ export async function readDaily({ logic, ownerKey, timeZone }: ReadProps) {
   );
   const dates = [];
   for (let date = fromDate; date <= toDate; date = shiftDateKey(date, 1)) {
-    dates.push(date);
+    if (!skipped.has(date)) {
+      dates.push(date);
+    }
   }
   const days = calorieTargetsOfDays({
     dates,
@@ -113,6 +116,7 @@ export async function readDaily({ logic, ownerKey, timeZone }: ReadProps) {
   }));
   return {
     view: "daily" as const,
+    ...(skipped.size ? { skippedDates: [...skipped] } : {}),
     date: toDate,
     // The timezone that sets the day boundaries of every date in this response.
     timezone: timeZone,
@@ -156,18 +160,20 @@ export async function readMonth({
   timeZone,
   month,
 }: ReadProps & { month: string }) {
-  const [days, firstEntryDate, firstWeightDate] = await Promise.all([
-    logic.entryReads.dayTotals({
-      ownerKey,
-      timeZone,
-      fromDate: `${month}-01`,
-      toDate: shiftDateKey(`${shiftMonthKey(month, 1)}-01`, -1),
-    }),
-    logic.entryReads.firstDate({ ownerKey, timeZone }),
-    logic.weights.firstDate({ ownerKey }),
-  ]);
+  const [{ days, skipped }, firstEntryDate, firstWeightDate] =
+    await Promise.all([
+      logic.entryReads.dayTotals({
+        ownerKey,
+        timeZone,
+        fromDate: `${month}-01`,
+        toDate: shiftDateKey(`${shiftMonthKey(month, 1)}-01`, -1),
+      }),
+      logic.entryReads.firstDate({ ownerKey, timeZone }),
+      logic.weights.firstDate({ ownerKey }),
+    ]);
   return {
     view: "month" as const,
+    ...(skipped.size ? { skippedDates: [...skipped] } : {}),
     month,
     timezone: timeZone,
     firstDate:
@@ -205,6 +211,7 @@ export async function readDay({
   });
   return {
     view: "day" as const,
+    ...(day.skipped ? { skipped: true } : {}),
     date,
     // The timezone that sets the day boundaries of the date.
     timezone: day.timeZone,

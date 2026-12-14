@@ -75,6 +75,7 @@ export function createExportHandlers({ logic }: ExportHandlerProps) {
         exportedAt: new Date(everything.exportedAt),
         data: {
           entries: everything.entries,
+          skippedDates: everything.skippedDates,
           plannedEntries,
           cheatDays: cheatDays.map(({ date, dailyCalorieTarget }) => ({
             date,

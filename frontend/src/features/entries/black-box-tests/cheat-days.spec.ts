@@ -148,3 +148,26 @@ test.describe("the owner marks a cheat day", () => {
     await expect(cheat.weeklyCount).toBeHidden();
   });
 });
+
+test("should keep today off after reload and restore the meal when tracking resumes", async ({
+  page,
+}) => {
+  const today = new TodayPageObject(page);
+  const controls = new CheatDayPageObject(page);
+  const panels = new DashboardPanelsPageObject(page);
+  await today.goto();
+  await today.addEntry({ name: "Toast", calories: 300 });
+  await controls.skipButton.click();
+  await expect(controls.skippedDay).toBeVisible();
+  await page.reload();
+  await expect(controls.skippedDay).toBeVisible();
+  await expect(today.summary).toBeHidden();
+  await expect(panels.dayPill(daysAgo(0))).toHaveAccessibleName(
+    fullDayLabel(daysAgo(0)) + ", tracking skipped",
+  );
+  await panels.dayPill(daysAgo(1)).click();
+  await expect(today.summary).toBeVisible();
+  await panels.dayPill(daysAgo(0)).click();
+  await controls.resumeButton.click();
+  await expect(today.calorieTotal(300)).toBeVisible();
+});

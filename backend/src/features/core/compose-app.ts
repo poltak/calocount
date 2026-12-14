@@ -13,6 +13,7 @@ import { EntryReadsLogic } from "../entries/logic/entry-reads-logic.js";
 import { SavedEntriesLogic } from "../entries/logic/saved-entries-logic.js";
 import { EntriesStorage } from "../entries/storage/entries-storage.js";
 import { PhotoCleanupLogic } from "../entries/logic/photo-cleanup-logic.js";
+import { SkippedDaysStorage } from "../entries/storage/skipped-days-storage.js";
 import { PhotosStorage } from "../entries/storage/photos-storage.js";
 import type { PhotoBucket } from "../entries/storage/types.js";
 import { BlackBoxLogic } from "../black-box/logic/black-box-logic.js";
@@ -55,6 +56,7 @@ function createStorage({
     cheatDays: new CheatDaysStorage({ db }),
     entries: new EntriesStorage({ db }),
     health: new HealthStorage({ db }),
+    entriesSkippedDays: new SkippedDaysStorage({ db }),
     entriesPhotos: new PhotosStorage({ bucket: photoBucket }),
     settings: new SettingsStorage({ db }),
     weights: new WeightsStorage({ db }),

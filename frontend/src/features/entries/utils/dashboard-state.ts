@@ -76,7 +76,9 @@ export interface DashboardState {
   proteinGoal: ProteinGoalOfDay | null;
   /** The calorie target of `selectedDate`. `null` until the day is read. */
   calorieGoal: CalorieGoalOfDay | null;
-  averageCalories: number;
+  averageCalories: number | null;
+  skippedDates: string[];
+  skipped: boolean;
   /** True when the owner keeps a partner log. The profile switch shows then. */
   partnerProfileEnabled: boolean;
   selectedDate: string | null;

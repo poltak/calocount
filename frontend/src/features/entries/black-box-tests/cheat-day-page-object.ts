@@ -5,6 +5,9 @@ export class CheatDayPageObject {
   readonly caloriesCard: Locator;
   /** The label that the card shows on a cheat day. */
   readonly label: Locator;
+  readonly skipButton: Locator;
+  readonly resumeButton: Locator;
+  readonly skippedDay: Locator;
   readonly makeButton: Locator;
   readonly changeButton: Locator;
   readonly removeButton: Locator;
@@ -23,6 +26,9 @@ export class CheatDayPageObject {
       exact: true,
     });
     this.label = this.caloriesCard.getByText("Cheat day", { exact: true });
+    this.skipButton = page.getByRole("button", { name: "Skip tracking today" });
+    this.resumeButton = page.getByRole("button", { name: "Resume tracking" });
+    this.skippedDay = page.getByRole("region", { name: "Tracking skipped" });
     this.makeButton = page.getByRole("button", {
       name: "Make this a cheat day",
       exact: true,

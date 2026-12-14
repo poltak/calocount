@@ -81,16 +81,17 @@ export function DateStrip() {
                   "date-pill",
                   selected === day.date && "active",
                   logged && "has-entries",
-                  dayTarget.cheatDay && "is-cheat-day",
+                  !day.skipped && dayTarget.cheatDay && "is-cheat-day",
                 )}
                 type="button"
                 disabled={busy}
-                aria-label={`${weekdayOf(day.date)}, ${fullDateLabel(day.date)}${dayTarget.cheatDay ? ", cheat day" : ""}${logged ? `, ${calories} calories${STATUS_WORDS[status]}` : ""}`}
+                aria-label={`${weekdayOf(day.date)}, ${fullDateLabel(day.date)}${day.skipped ? ", tracking skipped" : dayTarget.cheatDay ? ", cheat day" : ""}${logged ? `, ${calories} calories${STATUS_WORDS[status]}` : ""}`}
                 aria-pressed={selected === day.date}
                 onClick={() => void logic.selectDate({ date: day.date })}
               >
                 <span>{weekdayInitial(day.date)}</span>
                 <strong>{dayOfMonth(day.date)}</strong>
+                {day.skipped && <small className="date-pill-plan">Off</small>}
                 {logged && (
                   <small className={cx("date-pill-calories", status)}>
                     {calories}

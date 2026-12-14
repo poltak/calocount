@@ -19,7 +19,7 @@ function oneDecimal(value: number): string {
 export function NutrientConsistencyPanel() {
   const { dashboard } = useDashboard();
   const { selectedDate, targets } = dashboard.state;
-  const days = dashboard.logic.visibleTrendDays.slice(-7);
+  const days = dashboard.state.days.filter((day) => !day.skipped);
   return (
     <section
       className="panel chart-panel consistency-panel"
