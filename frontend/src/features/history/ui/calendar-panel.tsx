@@ -147,7 +147,9 @@ export function CalendarPanel({
               onClick={() => onSelectDate(cell.date)}
             >
               <span className="calendar-day-number">{cell.dayOfMonth}</span>
-              {skipped && <span className="calendar-day-calories">Off</span>}
+              {skipped && (
+                <span className="calendar-day-calories">Skipped</span>
+              )}
               {totals && (
                 <>
                   <span className="calendar-day-calories">

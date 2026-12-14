@@ -1,3 +1,6 @@
+import { Alert, AlertDescription } from "../../core/ui/shadcn/alert.js";
+import { Button } from "../../core/ui/shadcn/button.js";
+import { Spinner } from "../../core/ui/shadcn/spinner.js";
 import { calorieTargetOfDay } from "../utils/cheat-day.js";
 import { useDashboard } from "./dashboard-context.js";
 
@@ -23,8 +26,9 @@ export function CheatDayControls() {
   const { skipped, today } = dashboard.state;
   const trackingControl = today !== null && selectedDate <= today && (
     <>
-      <button
-        className="cheat-day-button"
+      <Button
+        variant="outline"
+        className="rounded-full"
         type="button"
         disabled={busy || dashboard.state.loadDayState !== "success"}
         aria-busy={state.trackingState === "running"}
@@ -32,13 +36,18 @@ export function CheatDayControls() {
           void logic.setSkipped({ date: selectedDate, skipped: !skipped })
         }
       >
+        {state.trackingState === "running" && <Spinner aria-hidden="true" />}
         {skipped
           ? "Resume tracking"
           : selectedDate === today
             ? "Skip tracking today"
             : "Skip tracking for this day"}
-      </button>
-      {state.trackingError && <p role="alert">{state.trackingError}</p>}
+      </Button>
+      {state.trackingError && state.trackingDate === selectedDate && (
+        <Alert variant="destructive">
+          <AlertDescription>{state.trackingError}</AlertDescription>
+        </Alert>
+      )}
     </>
   );
   if (skipped) {

@@ -280,6 +280,11 @@ function DashboardView(props: DashboardPageProps) {
             </>
           )}
           {owner && <CheatDayControls />}
+          {owner && !state.skipped && logic.todaySkipped && (
+            <p className="planned-hint">
+              Resume tracking today before you add meals or plans to today.
+            </p>
+          )}
           {!state.skipped && (
             <>
               <div className={cx("content-grid", owner && "has-saved-entries")}>

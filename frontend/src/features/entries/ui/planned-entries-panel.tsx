@@ -90,7 +90,7 @@ export function PlannedEntriesPanel() {
                       <button
                         className="plan-button"
                         type="button"
-                        disabled={busy}
+                        disabled={busy || dashboard.logic.todaySkipped}
                         aria-busy={moving}
                         aria-label={`Move ${name} to today`}
                         onClick={() =>

@@ -1,5 +1,6 @@
 import { test } from "../../core/black-box-tests/black-box-test.js";
 import { captureScreens } from "../../core/tests/browser/screens.js";
+import { CheatDayPageObject } from "../../entries/black-box-tests/cheat-day-page-object.js";
 import { TodayPageObject } from "../../entries/black-box-tests/today-page-object.js";
 import { SettingsPageObject } from "../../settings/black-box-tests/settings-page-object.js";
 import { ProfileSwitchPageObject } from "./profile-switch-page-object.js";
@@ -32,5 +33,21 @@ test("partner log", async ({ page }) => {
   });
   await captureScreens(page, [
     { route: "/owner/partner", url: "/owner/partner", contentRoot: "#root" },
+  ]);
+  const controls = new CheatDayPageObject(page);
+  await controls.skipButton.click();
+  await controls.skippedDay.waitFor();
+  await captureScreens(page, [
+    {
+      route: "/owner/partner",
+      url: "/owner/partner",
+      contentRoot: "#root",
+      state: "skipped-day",
+      steps: [
+        { role: "region", name: "Tracking skipped", action: "waitFor" },
+        { role: "button", name: "Open calendar", action: "click" },
+        { name: "Skipped", action: "waitFor" },
+      ],
+    },
   ]);
 });

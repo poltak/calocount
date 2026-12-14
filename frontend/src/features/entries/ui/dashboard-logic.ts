@@ -312,6 +312,11 @@ export class DashboardLogic extends Logic<
     return fourWeekBalanceOf(this.state);
   }
 
+  get todaySkipped(): boolean {
+    const { today, skippedDates } = this.state;
+    return today !== null && skippedDates.includes(today);
+  }
+
   /** The days in a row with entries that end today, or yesterday while today has none. */
   get loggingStreak(): number {
     return loggingStreakOf(this.state);

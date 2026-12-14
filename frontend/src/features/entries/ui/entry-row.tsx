@@ -159,7 +159,7 @@ export function EntryRow({
                 <button
                   className="copy-button"
                   type="button"
-                  disabled={busy}
+                  disabled={busy || dashboard.logic.todaySkipped}
                   aria-label={`Copy ${entry.name} to today`}
                   aria-busy={copying}
                   onClick={() =>
@@ -173,7 +173,7 @@ export function EntryRow({
               <button
                 className="plan-button"
                 type="button"
-                disabled={busy}
+                disabled={busy || dashboard.logic.todaySkipped}
                 aria-busy={planningAgain}
                 aria-label={`Plan ${entry.name} again`}
                 onClick={() =>

@@ -3,6 +3,7 @@ import {
   captureScreens,
   seedThroughApi,
 } from "../../core/tests/browser/screens.js";
+import { CheatDayPageObject } from "../../entries/black-box-tests/cheat-day-page-object.js";
 import { TodayPageObject } from "../../entries/black-box-tests/today-page-object.js";
 import { SettingsPageObject } from "../../settings/black-box-tests/settings-page-object.js";
 
@@ -50,4 +51,20 @@ test("public dashboard", async ({ page, visitorPage }) => {
   ]);
   await today.saveWeight(70, { editing: false });
   await captureScreens(visitorPage, [{ ...year, state: "weight-year" }]);
+  const controls = new CheatDayPageObject(page);
+  await controls.skipButton.click();
+  await controls.skippedDay.waitFor();
+  await captureScreens(visitorPage, [
+    {
+      route: "/",
+      url: "/",
+      contentRoot: "#root",
+      state: "skipped-day",
+      steps: [
+        { role: "region", name: "Tracking skipped", action: "waitFor" },
+        { role: "button", name: "Open calendar", action: "click" },
+        { name: "Skipped", action: "waitFor" },
+      ],
+    },
+  ]);
 });

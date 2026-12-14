@@ -267,3 +267,23 @@ test.describe("a day before today", () => {
     ]);
   });
 });
+
+test("skipped day and calendar", async ({ page }) => {
+  await new TodayPageObject(page).goto();
+  const controls = new CheatDayPageObject(page);
+  await controls.skipButton.click();
+  await controls.skippedDay.waitFor();
+  await captureScreens(page, [
+    {
+      route: "/owner",
+      url: "/owner",
+      contentRoot: "#root",
+      state: "skipped-day",
+      steps: [
+        { role: "region", name: "Tracking skipped", action: "waitFor" },
+        { role: "button", name: "Open calendar", action: "click" },
+        { name: "Skipped", action: "waitFor" },
+      ],
+    },
+  ]);
+});

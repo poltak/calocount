@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../../core/black-box-tests/black-box-test.js";
+import { PlannedEntriesPageObject } from "./planned-entries-page-object.js";
 import { CheatDayPageObject } from "./cheat-day-page-object.js";
 import { DashboardPanelsPageObject } from "./dashboard-panels-page-object.js";
 import { daysAgo, fullDayLabel, TodayPageObject } from "./today-page-object.js";
@@ -170,4 +171,22 @@ test("should keep today off after reload and restore the meal when tracking resu
   await panels.dayPill(daysAgo(0)).click();
   await controls.resumeButton.click();
   await expect(today.calorieTotal(300)).toBeVisible();
+});
+
+test("should prevent a copy or a new plan for today while tracking is off", async ({
+  page,
+}) => {
+  const today = new TodayPageObject(page);
+  const controls = new CheatDayPageObject(page);
+  const plans = new PlannedEntriesPageObject(page);
+  await today.goto();
+  await today.goToPreviousDay();
+  await today.addEntry({ name: "Soup", calories: 250 });
+  await today.goToNextDay();
+  await controls.skipButton.click();
+  await expect(controls.skippedDay).toBeVisible();
+  await today.goToPreviousDay();
+  await expect(today.entryButton("Soup", "Copy to today")).toBeDisabled();
+  await expect(plans.planAgainButton("Soup")).toBeDisabled();
+  await expect(today.entryButton("Soup", "Duplicate")).toBeEnabled();
 });

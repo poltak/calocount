@@ -271,6 +271,10 @@ describe("CheatDayLogic failure tests", () => {
       dailyGoal: 2400,
     });
     transport.goOffline();
+    await logic.setSkipped({ date, skipped: true });
+    expect(logic.state.trackingDate).toEqual(date);
+    expect(logic.state.trackingError).not.toEqual(null);
+    expect(dashboard.todaySkipped).toEqual(false);
     await logic.save();
 
     expect(logic.state.saveState).toEqual("error");
@@ -326,6 +330,7 @@ describe("Skipped dates", () => {
     for (let i = 0; i < 7; i++) {
       await app.logic.setSkipped({ date: dateAgo(app, i), skipped: true });
     }
+    expect(app.dashboard.todaySkipped).toEqual(true);
     expect(app.dashboard.state.averageCalories).toEqual(null);
     expect(app.dashboard.loggingStreak).toEqual(0);
   });

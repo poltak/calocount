@@ -24,6 +24,7 @@ interface CheatDayState {
   saveState: TaskState;
   saveError: string | null;
   saveFieldErrors: TaskFieldErrors | null;
+  trackingDate: string | null;
   trackingState: TaskState;
   trackingError: string | null;
   removeState: TaskState;
@@ -49,6 +50,7 @@ export class CheatDayLogic extends Logic<
         saveState: "pristine",
         saveError: null,
         saveFieldErrors: null,
+        trackingDate: null,
         trackingState: "pristine",
         trackingError: null,
         removeState: "pristine",
@@ -147,6 +149,7 @@ export class CheatDayLogic extends Logic<
     skipped: boolean;
   }): Promise<void> {
     await this.executeTask("tracking", async () => {
+      this.setState({ trackingDate: date });
       const response = await this.deps.api.days[":date"].skipped.$put(
         { param: { date: encodeApiParam(date) }, json: { skipped } },
         { init: { signal: this.signal } },
