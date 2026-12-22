@@ -5,7 +5,7 @@ import { TodayPageObject } from "../../entries/black-box-tests/today-page-object
 import { SettingsPageObject } from "../../settings/black-box-tests/settings-page-object.js";
 import { ProfileSwitchPageObject } from "./profile-switch-page-object.js";
 
-test("partner log", async ({ page }) => {
+test("partner log", async ({ page, holdRequests }) => {
   const today = new TodayPageObject(page);
   const settings = new SettingsPageObject(page);
   await today.goto();
@@ -47,6 +47,20 @@ test("partner log", async ({ page }) => {
         { role: "region", name: "Tracking skipped", action: "waitFor" },
         { role: "button", name: "Open calendar", action: "click" },
         { name: "Skipped", action: "waitFor" },
+      ],
+    },
+  ]);
+  await controls.resumeButton.click();
+  await controls.skippedDay.waitFor({ state: "hidden" });
+  await holdRequests({ page, kind: "changes" });
+  await captureScreens(page, [
+    {
+      route: "/owner/partner",
+      url: "/owner/partner",
+      contentRoot: "#root",
+      state: "change-running",
+      steps: [
+        { role: "button", name: "Duplicate Greek yogurt", action: "click" },
       ],
     },
   ]);

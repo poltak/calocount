@@ -73,12 +73,14 @@ interface BlackBoxFixtures {
    * The connection of the owner is slow. The local Worker answers in a few
    * milliseconds, so no step of a person fits between a request and its
    * response. This control holds the reads or the changes that `page` sends to
-   * the API. `reached` resolves when the first one waits, and `release()` lets
-   * them all go.
+   * the API, or only those to `path`, such as "/api/days/2026-08-19".
+   * `reached` resolves when the first one waits, and `release()` lets them all
+   * go.
    */
   holdRequests: (input: {
     page: Page;
     kind: "reads" | "changes";
+    path?: string;
   }) => Promise<{ reached: Promise<void>; release: () => Promise<void> }>;
 }
 
@@ -167,7 +169,8 @@ export const test = base.extend<BlackBoxOptions & BlackBoxFixtures>({
     });
   },
   holdRequests: async ({}, provide) => {
-    await provide(async ({ page, kind }) => {
+    await provide(async ({ page, kind, path = "/api/" }) => {
+      const held = `**${path}**`;
       let reach!: () => void;
       const reached = new Promise<void>((resolve) => {
         reach = resolve;
@@ -184,12 +187,12 @@ export const test = base.extend<BlackBoxOptions & BlackBoxFixtures>({
         }
         await route.fallback();
       };
-      await page.route("**/api/**", hold);
+      await page.route(held, hold);
       return {
         reached,
         release: async () => {
           open();
-          await page.unroute("**/api/**", hold);
+          await page.unroute(held, hold);
         },
       };
     });
