@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../../core/black-box-tests/black-box-test.js";
+import { InsightsPageObject } from "../../insights/black-box-tests/insights-page-object.js";
 import { DashboardPanelsPageObject } from "./dashboard-panels-page-object.js";
 import { PlannedEntriesPageObject } from "./planned-entries-page-object.js";
 import { daysAgo, TodayPageObject } from "./today-page-object.js";
@@ -56,6 +57,7 @@ test.describe("the owner plans meals", () => {
   }) => {
     const today = new TodayPageObject(page);
     const planned = new PlannedEntriesPageObject(page);
+    const insights = new InsightsPageObject(page);
     await today.goto();
     await today.addEntry({ name: "Soup", calories: 200, protein: 10 });
     await today.saveEntryForLater("Soup");
@@ -74,6 +76,7 @@ test.describe("the owner plans meals", () => {
     await expect(today.calorieTotal(400)).toBeVisible();
     await expect(planned.tags).toHaveCount(0);
     await expect(planned.caloriesToggle).toBeHidden();
+    await expect(insights.foodSource("Soup")).toContainText("2 entries");
     await page.reload();
     await expect(today.entry("Soup")).toHaveCount(2);
     await expect(today.calorieTotal(400)).toBeVisible();

@@ -158,7 +158,7 @@ type DashboardPageProps = DashboardSlots &
 
 function DashboardView(props: DashboardPageProps) {
   const { renderWeightTrend, renderCalendar, renderInsights } = props;
-  const { dashboard, form, actions, cheat, busy } = useDashboard();
+  const { dashboard, form, actions, planned, cheat, busy } = useDashboard();
   const { logic, state } = dashboard;
   const { hash } = useLocation();
   // Tomorrow is a day to plan. It has no weight and no place in the calendar.
@@ -203,6 +203,7 @@ function DashboardView(props: DashboardPageProps) {
       entryEvents: [
         withoutWaiting(form.logic.events),
         withoutWaiting(actions.logic.events),
+        withoutWaiting(planned.logic.events),
         withoutWaiting(cheat.logic.events),
       ],
       settingsEvents: settingsEvents ? [withoutWaiting(settingsEvents)] : [],
@@ -213,6 +214,7 @@ function DashboardView(props: DashboardPageProps) {
     [
       form.logic,
       actions.logic,
+      planned.logic,
       cheat.logic,
       settingsEvents,
       weightEvents,
