@@ -11,6 +11,7 @@ import { DashboardProvider, useDashboard } from "./dashboard-context.js";
 import { DashboardMessages } from "./dashboard-messages.js";
 import { DashboardTopbar } from "./dashboard-topbar.js";
 import { DateStrip } from "./date-strip.js";
+import { DayUnavailable } from "./day-unavailable.js";
 import { LastFourWeeksPanel } from "./last-four-weeks-panel.js";
 import { MacroPanel } from "./macro-panel.js";
 import { MacroTrendPanel } from "./macro-trend-panel.js";
@@ -250,13 +251,15 @@ function DashboardView(props: DashboardPageProps) {
                 </p>
               )}
             </section>
+          ) : state.dayFailed ? (
+            <DayUnavailable />
           ) : (
             <>
               <SectionTabs />
               <SummaryGrid />
             </>
           )}
-          {owner && <CheatDayControls />}
+          {owner && !state.dayFailed && <CheatDayControls />}
           {owner && !state.skipped && logic.todaySkipped && (
             <p className="planned-hint">
               Resume tracking today before you add meals or plans to today.
@@ -272,11 +275,15 @@ function DashboardView(props: DashboardPageProps) {
                   <MacroTrendPanel />
                   <NutrientConsistencyPanel />
                   <LastFourWeeksPanel />
-                  <MacroPanel />
+                  {!state.dayFailed && <MacroPanel />}
                   {owner && <SavedEntriesPanel />}
                   {owner && <PlannedEntriesPanel />}
-                  <MealsPanel />
-                  <NutritionOverview />
+                  {!state.dayFailed && (
+                    <>
+                      <MealsPanel />
+                      <NutritionOverview />
+                    </>
+                  )}
                 </section>
               </div>
               {renderInsights(insightsSlot)}

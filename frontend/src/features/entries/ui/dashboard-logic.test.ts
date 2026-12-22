@@ -442,6 +442,25 @@ describe("DashboardLogic change tests", () => {
     expect(logic.state.statusMessage).toEqual("Entry added.");
   });
 
+  it("should say that the day failed when a change moves to a day that cannot be read", async () => {
+    const { events, logic, transport, ...app } = await setupTest();
+    transport.goOffline();
+
+    await events.emit({
+      type: "entriesChanged",
+      message: "Entry added.",
+      date: dateAgo(app, 1),
+    });
+
+    expect(logic.state.selectedDate).toEqual(dateAgo(app, 1));
+    expect(logic.state.loadDayState).toEqual("error");
+    expect(logic.state.dayFailed).toEqual(true);
+    transport.goOnline();
+    await logic.selectDate({ date: dateAgo(app, 1) });
+    expect(logic.state.loadDashboardState).toEqual("success");
+    expect(logic.state.dayFailed).toEqual(false);
+  });
+
   it("should count each confirmation, so that the same text shows again", async () => {
     const { events, logic } = await setupTest();
     await events.emit({ type: "entriesChanged", message: "Entry added." });

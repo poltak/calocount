@@ -289,6 +289,9 @@ and the list of skipped dates.
   tries again or cancels the form. The cheat day, consume, weight and settings
   forms show their errors in the form. The add form and the entry editor show
   theirs as a toast.
+- **A day that could not be read is a state of the page, not a result.** A panel
+  with the reason and a Try again button takes the place of the day's panels,
+  because empty panels say that nothing was logged.
 - **The Owner and Partner links wait until a change is saved.** Each request
   takes the abort signal of its Logic, as the template's
   [code architecture](../code-architecture.md) asks, so a page that closes

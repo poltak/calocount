@@ -180,4 +180,28 @@ test.describe("the owner on a slow connection", () => {
     await expect(messages.copied("Yesterday soup")).toBeVisible();
     await expect(today.nextDayButton).toBeEnabled();
   });
+
+  test("should say that a day could not be loaded, and load it with Try again", async ({
+    page,
+    context,
+  }) => {
+    const today = new TodayPageObject(page);
+    const messages = new MessagesPageObject(page);
+    await today.goto();
+    await today.goToPreviousDay();
+    await today.addEntry(SOUP);
+    await today.goToNextDay();
+    await expect(today.entry("Yesterday soup")).toBeHidden();
+    await context.setOffline(true);
+
+    await today.goToPreviousDay();
+
+    await expect(messages.dayUnavailable).toContainText(NO_CONNECTION);
+    await expect(today.summary).toBeHidden();
+    await expect(today.entriesPanel).toBeHidden();
+    await context.setOffline(false);
+    await messages.tryDayAgainButton.click();
+    await expect(today.entry("Yesterday soup")).toBeVisible();
+    await expect(messages.dayUnavailable).toBeHidden();
+  });
 });

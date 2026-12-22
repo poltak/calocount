@@ -75,6 +75,7 @@ describe("DashboardLogic day change tests", () => {
     await app.logic.selectDate({ date: dateAgo(app, 1) });
 
     expect(app.logic.state.loadDayState).toEqual("error");
+    expect(app.logic.state.dayFailed).toEqual(true);
     expect(app.logic.state.calorieGoal).toBeNull();
     expect(app.logic.state.proteinGoal).toBeNull();
     expect(app.logic.readingNewDay).toEqual(false);
@@ -83,9 +84,12 @@ describe("DashboardLogic day change tests", () => {
         (day) => day.date === dateAgo(app, 1),
       ),
     ).toMatchObject({ targetKcal: 2400, cheatDay: false });
+    const { reloadKey } = app.logic.state;
     app.transport.goOnline();
     await app.logic.selectDate({ date: dateAgo(app, 1) });
     expect(app.logic.state.loadDayState).toEqual("success");
+    expect(app.logic.state.dayFailed).toEqual(false);
+    expect(app.logic.state.reloadKey).toEqual(reloadKey + 1);
     expect(app.logic.state.calorieGoal).toMatchObject({
       targetKcal: 2400,
       cheatDay: false,

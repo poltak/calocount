@@ -18,6 +18,10 @@
   transition: opacity 0s 150ms;
 }
 
+.day-unavailable .primary-button {
+  margin-top: 12px;
+}
+
 .streak-chip {
   padding: 4px 9px;
   border: 1px solid var(--line);

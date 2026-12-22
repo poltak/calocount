@@ -2,7 +2,16 @@ import type { Locator, Page } from "@playwright/test";
 
 /** The messages over the dashboard, with the result of a change or a read. */
 export class MessagesPageObject {
-  constructor(private readonly page: Page) {}
+  /** Stands in for the panels of a day that could not be read. */
+  readonly dayUnavailable: Locator;
+  readonly tryDayAgainButton: Locator;
+
+  constructor(private readonly page: Page) {
+    this.dayUnavailable = page.getByRole("region", { name: "Day unavailable" });
+    this.tryDayAgainButton = this.dayUnavailable.getByRole("button", {
+      name: "Try again",
+    });
+  }
 
   message(text: string): Locator {
     return this.page

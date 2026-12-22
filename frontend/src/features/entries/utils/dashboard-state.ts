@@ -35,6 +35,8 @@ export interface DashboardState {
   loadingDate: string | null;
   /** True when the entries, the weight, the goals and `skipped` belong to `selectedDate`. A later read of the same day keeps it true. */
   dayLoaded: boolean;
+  /** True from when a new day could not be read until a day is read. The page then has no values to show for the day. */
+  dayFailed: boolean;
   /** Why the saved entries could not be read. The rest of the dashboard still loads. */
   loadSavedEntriesError: string | null;
   /** Counts the requests to open the weight form, so that the weight panel opens it when the number changes. */

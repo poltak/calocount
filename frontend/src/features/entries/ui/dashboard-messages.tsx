@@ -57,7 +57,7 @@ export function DashboardMessages() {
       />
       <Message
         failed="The day could not be loaded."
-        text={state.loadDayError}
+        text={state.dayFailed ? null : state.loadDayError}
       />
       <Message
         failed="The dashboard could not be updated."

@@ -77,6 +77,7 @@ export class DashboardLogic extends Logic<
         loadDayError: null,
         loadingDate: null,
         ...UNREAD_DAY,
+        dayFailed: false,
         proteinGoal: null,
         loadSavedEntriesError: null,
         weightFormRequest: 0,
@@ -182,10 +183,16 @@ export class DashboardLogic extends Logic<
             });
             return;
           }
+          const message = failureMessage(error);
           this.setState({
             loadDashboardState: "error",
-            loadDashboardError: failureMessage(error),
+            loadDashboardError: message,
           });
+          // A change can move the owner to a day that this read did not reach.
+          const { loaded, dayLoaded, loadDayState } = this.state;
+          if (loaded && !dayLoaded && loadDayState !== "running") {
+            this.failDay(message);
+          }
         }
       }
     });
@@ -208,6 +215,11 @@ export class DashboardLogic extends Logic<
       ...UNREAD_DAY,
       statusMessage: null,
     });
+    if (date === selectedDate) {
+      // The plans and the trends can have failed with the day.
+      await Promise.all([this.loadDay(), this.loadDashboard()]);
+      return;
+    }
     await this.loadDay();
   }
 
@@ -541,22 +553,28 @@ export class DashboardLogic extends Logic<
           calorieGoal: day.calorieGoal,
           skipped: day.skipped === true,
           dayLoaded: true,
+          dayFailed: false,
           loadDayState: "success",
           loadingDate: null,
         });
       } catch (error) {
         if (!signal.aborted) {
-          this.setState({
-            loadDayState: "error",
-            loadDayError: failureMessage(error),
-            loadingDate: null,
-            // Rows of another day must not stay under this day.
-            ...(this.shownDate === date
-              ? {}
-              : { entries: [], weight: null, proteinGoal: null }),
-          });
+          this.failDay(failureMessage(error));
         }
       }
+    });
+  }
+
+  private failDay(message: string): void {
+    this.setState({
+      loadDayState: "error",
+      loadDayError: message,
+      loadingDate: null,
+      dayFailed: !this.state.dayLoaded,
+      // Rows of another day must not stay under this day.
+      ...(this.shownDate === this.state.selectedDate
+        ? {}
+        : { entries: [], weight: null, proteinGoal: null }),
     });
   }
 }
