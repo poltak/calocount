@@ -18,8 +18,17 @@
   transition: opacity 0s 150ms;
 }
 
-.day-unavailable .primary-button {
-  margin-top: 12px;
+.day-unavailable {
+  padding: 16px;
+}
+.day-unavailable h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.day-unavailable p {
+  margin: 6px 0 14px;
+  color: var(--muted-strong);
+  font-size: 13px;
 }
 
 .streak-chip {
