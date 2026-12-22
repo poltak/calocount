@@ -139,4 +139,45 @@ test.describe("the owner on a slow connection", () => {
     await expect(today.entry("Yesterday soup")).toBeHidden();
     await expect(today.addWeightButton).toBeEnabled();
   });
+
+  test("should go to another day while the page reads a copy that is saved, and confirm it there", async ({
+    page,
+    holdRequests,
+  }) => {
+    const today = new TodayPageObject(page);
+    const messages = new MessagesPageObject(page);
+    await today.goto();
+    await today.goToPreviousDay();
+    await today.addEntry(SOUP);
+    const reads = await holdRequests({ page, kind: "reads" });
+
+    await today.entryButton("Yesterday soup", "Copy to today").click();
+    await reads.reached;
+
+    await expect(messages.copied("Yesterday soup")).toBeHidden();
+    await today.goToNextDay();
+    await reads.release();
+    await expect(messages.copied("Yesterday soup")).toBeVisible();
+    await expect(today.entry("Yesterday soup")).toBeVisible();
+  });
+
+  test("should hold the day arrows until a change is saved", async ({
+    page,
+    holdRequests,
+  }) => {
+    const today = new TodayPageObject(page);
+    const messages = new MessagesPageObject(page);
+    await today.goto();
+    await today.goToPreviousDay();
+    await today.addEntry(SOUP);
+    const changes = await holdRequests({ page, kind: "changes" });
+
+    await today.entryButton("Yesterday soup", "Copy to today").click();
+    await changes.reached;
+
+    await expect(today.nextDayButton).toBeDisabled();
+    await changes.release();
+    await expect(messages.copied("Yesterday soup")).toBeVisible();
+    await expect(today.nextDayButton).toBeEnabled();
+  });
 });

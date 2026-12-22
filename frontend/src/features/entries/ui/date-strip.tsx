@@ -23,7 +23,7 @@ const STATUS_WORDS: Record<CalorieDayStatus, string> = {
 
 /** The heading with the day in view, the streak, the arrows, and the seven recent days. */
 export function DateStrip() {
-  const { dashboard, busy, audience } = useDashboard();
+  const { dashboard, saving, audience } = useDashboard();
   const { logic, state } = dashboard;
   const selected = state.selectedDate ?? "";
   const last =
@@ -58,7 +58,7 @@ export function DateStrip() {
           className="date-arrow"
           type="button"
           aria-label="Previous day"
-          disabled={busy}
+          disabled={saving}
           onClick={() => void logic.goToPreviousDay()}
         >
           ‹
@@ -88,7 +88,7 @@ export function DateStrip() {
                   !day.skipped && dayTarget.cheatDay && "is-cheat-day",
                 )}
                 type="button"
-                disabled={busy}
+                disabled={saving}
                 aria-label={`${weekdayOf(day.date)}, ${fullDateLabel(day.date)}${day.skipped ? ", tracking skipped" : dayTarget.cheatDay ? ", cheat day" : ""}${logged ? `, ${calories} calories${STATUS_WORDS[status]}` : ""}`}
                 aria-pressed={selected === day.date}
                 onClick={() => void logic.selectDate({ date: day.date })}
@@ -111,7 +111,7 @@ export function DateStrip() {
                 selected === tomorrow && "active",
               )}
               type="button"
-              disabled={busy}
+              disabled={saving}
               aria-label={`Tomorrow, ${weekdayOf(tomorrow)}, ${fullDateLabel(tomorrow)}, planning day`}
               aria-pressed={selected === tomorrow}
               onClick={() => void logic.selectDate({ date: tomorrow })}
@@ -126,7 +126,7 @@ export function DateStrip() {
           className="date-arrow"
           type="button"
           aria-label="Next day"
-          disabled={busy || selected >= last}
+          disabled={saving || selected >= last}
           onClick={() => void logic.goToNextDay()}
         >
           ›

@@ -133,11 +133,12 @@ export class CheatDayLogic extends Logic<
         { init: { signal: this.signal } },
       );
       await requireApiSuccess(response);
-      this.setState({ formOpen: false });
+      // The form stays open until the dashboard shows the new target.
       await this.events.emit({
         type: "entriesChanged",
         message: "Cheat day saved.",
       });
+      this.setState({ formOpen: false });
     });
   }
 

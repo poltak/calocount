@@ -424,6 +424,24 @@ describe("DashboardLogic change tests", () => {
     expect(logic.state.days.at(-1)?.calories).toEqual(95);
   });
 
+  it("should say that a change is saved while it reads again, and confirm it after the read", async () => {
+    const { events, logic, transport } = await setupTest();
+    const read = transport.holdNextRequest();
+
+    const change = events.emit({
+      type: "entriesChanged",
+      message: "Entry added.",
+    });
+    await read.reached;
+
+    expect(logic.state.changeSaved).toEqual(true);
+    expect(logic.state.statusMessage).toEqual(null);
+    read.release();
+    await change;
+    expect(logic.state.changeSaved).toEqual(false);
+    expect(logic.state.statusMessage).toEqual("Entry added.");
+  });
+
   it("should count each confirmation, so that the same text shows again", async () => {
     const { events, logic } = await setupTest();
     await events.emit({ type: "entriesChanged", message: "Entry added." });

@@ -120,10 +120,10 @@ interface OwnerDashboardProps {
   settingsEvents: SettingsEvents;
   weightEvents: WeightEvents;
   weightBusy: boolean;
-  /** The switch between the logs. It shows when the owner keeps a partner log, and it waits while a change runs. */
+  /** The switch between the logs. It shows when the owner keeps a partner log, and it waits until a running change is saved. */
   renderProfileSwitch: (props: {
     partnerProfileEnabled: boolean;
-    busy: boolean;
+    saving: boolean;
   }) => ReactNode;
 }
 
@@ -132,7 +132,7 @@ type DashboardPageProps = DashboardSlots &
 
 function DashboardView(props: DashboardPageProps) {
   const { renderWeightTrend, renderCalendar, renderInsights } = props;
-  const { dashboard, form, actions, planned, cheat, busy, dayBusy } =
+  const { dashboard, form, actions, planned, cheat, saving, dayBusy } =
     useDashboard();
   const { logic, state } = dashboard;
   const { hash } = useLocation();
@@ -209,7 +209,7 @@ function DashboardView(props: DashboardPageProps) {
           actions={owner.topbarActions}
           profileSwitch={owner.renderProfileSwitch({
             partnerProfileEnabled: state.partnerProfileEnabled,
-            busy,
+            saving,
           })}
         />
       ) : (
@@ -232,7 +232,7 @@ function DashboardView(props: DashboardPageProps) {
                 : state.calendarMonth,
               selectedDate: logDate,
               reloadKey: state.reloadKey,
-              disabled: busy,
+              disabled: saving,
               onSelectDate: (date) => void logic.selectCalendarDate({ date }),
               onClose: () => logic.closeCalendar(),
               audience: props.audience,

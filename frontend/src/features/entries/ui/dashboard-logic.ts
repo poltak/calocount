@@ -112,6 +112,7 @@ export class DashboardLogic extends Logic<
         selectedDate: null,
         entries: [],
         savedEntries: [],
+        changeSaved: false,
         statusMessage: null,
         statusCount: 0,
         nutritionOpen: false,
@@ -379,26 +380,20 @@ export class DashboardLogic extends Logic<
     this.setState({ activeSection: section ?? "today" });
   }
 
-  /** The returned promise lets the Logic that sent the event wait for the new read. */
   private onEntryEvent(event: EntryEvent): Promise<void> {
-    const { selectedDate } = this.state;
-    const moves =
+    if (
       event.type === "entriesChanged" &&
       event.date !== undefined &&
-      event.date !== selectedDate;
-    this.setState({
-      statusMessage: event.message,
-      statusCount: this.state.statusCount + 1,
-      ...(moves
-        ? {
-            selectedDate: event.date ?? selectedDate,
-            ...UNREAD_DAY,
-            entries: [],
-            weight: null,
-          }
-        : {}),
-    });
-    return this.loadDashboard();
+      event.date !== this.state.selectedDate
+    ) {
+      this.setState({
+        selectedDate: event.date,
+        ...UNREAD_DAY,
+        entries: [],
+        weight: null,
+      });
+    }
+    return this.onChange(event.message);
   }
 
   /** The reads of the audience. Their paths differ, and the public bodies are subtypes of the owner bodies. */
@@ -411,12 +406,19 @@ export class DashboardLogic extends Logic<
     };
   }
 
-  private onChange(message: string): Promise<void> {
+  /**
+   * The returned promise lets the Logic that sent the event wait for the new
+   * read. The message comes after it, so that it does not say that a change is
+   * done while the page still shows the old values.
+   */
+  private async onChange(message: string): Promise<void> {
+    this.setState({ changeSaved: true, statusMessage: null });
+    await this.loadDashboard();
     this.setState({
+      changeSaved: false,
       statusMessage: message,
       statusCount: this.state.statusCount + 1,
     });
-    return this.loadDashboard();
   }
 
   private async readDashboard({

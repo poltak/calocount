@@ -72,8 +72,18 @@ describe("CheatDayLogic mark and change tests", () => {
     const saving = logic.save();
     expect(logic.state.saveState).toEqual("running");
     expect(logic.busy).toEqual(true);
+    const formWhenShown = new Promise<boolean>((resolve) => {
+      onTestFinished(
+        dashboard.subscribe(() => {
+          if (dashboard.state.calorieGoal?.cheatDay) {
+            resolve(logic.state.formOpen);
+          }
+        }),
+      );
+    });
     await saving;
 
+    expect(await formWhenShown).toEqual(true);
     expect(logic.state.saveState).toEqual("success");
     expect(logic.state.formOpen).toEqual(false);
     expect(logic.busy).toEqual(false);

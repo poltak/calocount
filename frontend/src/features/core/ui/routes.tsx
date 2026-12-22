@@ -118,11 +118,11 @@ function OwnerDashboard() {
       settingsEvents={settings.logic.events}
       weightEvents={weights.logic.events}
       weightBusy={weights.logic.busy}
-      renderProfileSwitch={({ partnerProfileEnabled, busy }) => (
+      renderProfileSwitch={({ partnerProfileEnabled, saving }) => (
         <ProfileSwitch
           profile={profile}
           partnerProfileEnabled={partnerProfileEnabled}
-          disabled={busy || settings.state.saveState === "running"}
+          disabled={saving || settings.state.saveState === "running"}
         />
       )}
       {...DASHBOARD_SLOTS}

@@ -36,6 +36,12 @@ interface DashboardContextValue {
    */
   busy: boolean;
   /**
+   * True until the backend has kept a running change. For the controls that
+   * take the owner to another day or log: they wait only for this, so that an
+   * error of the change is not lost. `busy` also waits for the read after it.
+   */
+  saving: boolean;
+  /**
    * `busy`, or the day in view is not read yet. For the buttons that act on a
    * value of the day: until then the page shows the values of another day.
    */
@@ -168,12 +174,9 @@ export function DashboardProvider({
     cheatLogic.cancelForm();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The form closes when the day in view changes.
   }, [cheatLogic, selectedDate]);
-  const busy =
-    form.logic.busy ||
-    actions.logic.busy ||
-    planned.logic.busy ||
-    cheat.logic.busy ||
-    weightBusy;
+  const changing =
+    form.logic.busy || actions.logic.busy || cheat.logic.busy || weightBusy;
+  const busy = changing || planned.logic.busy;
   const value: DashboardContextValue = {
     dashboard,
     form,
@@ -182,6 +185,7 @@ export function DashboardProvider({
     planned,
     cheat,
     busy,
+    saving: (changing && !dashboard.state.changeSaved) || planned.logic.saving,
     dayBusy: busy || !dashboard.state.dayLoaded,
     audience,
   };

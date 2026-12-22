@@ -54,6 +54,8 @@ interface PlannedEntriesState {
     | { kind: "delete" | "move"; planId: string }
     | { kind: "plan"; sourceId: string }
     | null;
+  /** True from when the backend keeps the running change until the next change starts. */
+  changeSaved: boolean;
   /** Makes the calorie and protein cards show the totals with the plans. It stays when the day changes and is not saved. */
   showProjected: boolean;
   /** Says where a plan went when it is not on the day in view. */
@@ -84,6 +86,7 @@ export class PlannedEntriesLogic extends Logic<
         consumeTime: "",
         selectedSavedIds: [],
         runningAction: null,
+        changeSaved: false,
         showProjected: false,
         notice: null,
       },
@@ -94,6 +97,11 @@ export class PlannedEntriesLogic extends Logic<
   get busy(): boolean {
     const { actState, consumeState } = this.state;
     return actState === "running" || consumeState === "running";
+  }
+
+  /** True while a change runs that the backend did not keep yet. */
+  get saving(): boolean {
+    return this.busy && !this.state.changeSaved;
   }
 
   /** True when the day in view is before today, so that its plans can move to today. */
@@ -298,6 +306,7 @@ export class PlannedEntriesLogic extends Logic<
     if (!plan) {
       return;
     }
+    this.setState({ changeSaved: false });
     await this.executeTask("consume", async () => {
       const { clock } = this.deps.services;
       const timezone = clock.timeZone();
@@ -332,6 +341,7 @@ export class PlannedEntriesLogic extends Logic<
         return requireApiSuccess(response);
       }
       const { entry } = await response.json();
+      this.setState({ changeSaved: true });
       // The plan stays until the dashboard shows its entry.
       await this.events.emit({
         type: "entriesChanged",
@@ -387,9 +397,10 @@ export class PlannedEntriesLogic extends Logic<
     request: () => Promise<Response>,
     runningAction: PlannedEntriesState["runningAction"] = null,
   ): Promise<void> {
-    this.setState({ notice: null, runningAction });
+    this.setState({ notice: null, runningAction, changeSaved: false });
     await this.executeTask("act", async () => {
       await requireApiSuccess(await request());
+      this.setState({ changeSaved: true });
       await this.load({ date: this.state.date });
     });
     this.setState({ runningAction: null });

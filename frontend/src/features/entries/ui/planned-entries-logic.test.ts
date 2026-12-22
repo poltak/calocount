@@ -404,10 +404,20 @@ describe("PlannedEntriesLogic", () => {
     app.frontend.services.clock.advance(DAY_MS);
     app.backend.services.clock.advance(DAY_MS);
 
+    const savingInRead: boolean[] = [];
+    const stop = app.logic.subscribe(() => {
+      if (app.logic.state.loadState === "running") {
+        savingInRead.push(app.logic.saving);
+      }
+    });
     const move = app.logic.moveToToday({ planId });
     expect(app.logic.state.actState).toBe("running");
+    expect(app.logic.saving).toBe(true);
     await move;
+    stop();
 
+    // The day arrows wait for the save only, not for the read after it.
+    expect(savingInRead).toEqual([false]);
     const today = todayKey(app);
     expect(app.logic.state.actState).toBe("success");
     expect(app.logic.state.notice).toBe("Moved to the plan for today.");

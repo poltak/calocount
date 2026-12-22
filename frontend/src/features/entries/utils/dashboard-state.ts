@@ -87,6 +87,8 @@ export interface DashboardState {
   /** The entries of `selectedDate`. */
   entries: EntryView[];
   savedEntries: SavedEntry[];
+  /** True from when the backend has kept a change until the dashboard has read it. */
+  changeSaved: boolean;
   /** The confirmation of the last change. */
   statusMessage: string | null;
   /** Counts the confirmations, so that the same text shows again after a second change. */

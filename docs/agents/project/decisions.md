@@ -270,7 +270,9 @@ and the list of skipped dates.
   it gets the focus, so the first click after a return to the tab comes during
   a read. A disabled button drops that click. A change during a read is safe:
   it starts a new read, which replaces the older one. A caller whose read was
-  replaced waits for the new one (`LatestRequest.run`).
+  replaced waits for the new one (`LatestRequest.run`). The day arrows and the
+  profile links wait only until the change is saved (`saving`), not for the
+  read after it. The other buttons wait for both (`busy`).
 - **The values of the old day stay, dim, until the new day is read.** Then the
   page does not jump. The buttons that act on a value of the day wait for the
   read (`dayBusy`), because their value belongs to another day. The day arrows
@@ -287,9 +289,9 @@ and the list of skipped dates.
   tries again or cancels the form. The cheat day, consume, weight and settings
   forms show their errors in the form. The add form and the entry editor show
   theirs as a toast.
-- **The Owner and Partner links wait while a change runs.** Each request takes
-  the abort signal of its Logic, as the template's
+- **The Owner and Partner links wait until a change is saved.** Each request
+  takes the abort signal of its Logic, as the template's
   [code architecture](../code-architecture.md) asks, so a page that closes
   cancels its change without a message. The links hold the owner on the page
-  until the change ends. The Back button of the browser and a closed tab
-  still cancel it.
+  until the backend has kept the change. The Back button of the browser and a
+  closed tab still cancel it.
