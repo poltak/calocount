@@ -369,6 +369,7 @@ describe("PlannedEntriesLogic", () => {
     expect(app.logic.state.actError).toBe(
       "The planned entry changed. Reload it and try again.",
     );
+    expect(app.logic.state.notice).toBeNull();
     expect(app.logic.state.plans).toEqual(plans);
     expect(await readPlans(app)).toEqual(rows);
   });
@@ -409,11 +410,13 @@ describe("PlannedEntriesLogic", () => {
 
     const today = todayKey(app);
     expect(app.logic.state.actState).toBe("success");
+    expect(app.logic.state.notice).toBe("Moved to the plan for today.");
     expect(app.logic.state.plans).toEqual([]);
     expect(await readPlans(app)).toMatchObject([
       { id: planId, logicalDate: today, revision: 2 },
     ]);
     await app.logic.load({ date: today });
+    expect(app.logic.state.notice).toBeNull();
     expect(app.logic.state.plans).toMatchObject([
       { id: planId, date: today, revision: 2 },
     ]);

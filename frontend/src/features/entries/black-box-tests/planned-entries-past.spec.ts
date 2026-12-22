@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../../core/black-box-tests/black-box-test.js";
+import { MessagesPageObject } from "./messages-page-object.js";
 import { PlannedEntriesPageObject } from "./planned-entries-page-object.js";
 import { TodayPageObject } from "./today-page-object.js";
 
@@ -60,6 +61,9 @@ test.describe("plans of an earlier day", () => {
 
     await laterPlanned.moveToTodayButton("Late snack").click();
 
+    await expect(
+      new MessagesPageObject(laterPage).message("Moved to the plan for today."),
+    ).toBeVisible();
     await expect(laterPlanned.plan("Late snack")).toBeHidden();
     await expect(laterPlanned.emptyNotice).toBeVisible();
     await laterPage.reload();

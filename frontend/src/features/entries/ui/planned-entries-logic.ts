@@ -362,6 +362,9 @@ export class PlannedEntriesLogic extends Logic<
         ),
       { kind: "move", planId },
     );
+    if (this.state.actState === "success") {
+      this.setState({ notice: "Moved to the plan for today." });
+    }
   }
 
   async remove({ planId }: { planId: string }): Promise<void> {
