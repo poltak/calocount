@@ -26,6 +26,7 @@ export function MealsPanel() {
       className="panel meals-panel"
       id="meals"
       aria-labelledby="meals-title"
+      aria-busy={dashboard.logic.readingNewDay}
     >
       <div className="panel-heading meal-heading">
         <div>

@@ -10,7 +10,7 @@ import { useDashboard } from "./dashboard-context.js";
  * visitor reads the label in the card and has no controls.
  */
 export function CheatDayControls() {
-  const { dashboard, cheat, busy } = useDashboard();
+  const { dashboard, cheat, dayBusy } = useDashboard();
   const { logic, state } = cheat;
   const {
     selectedDate,
@@ -28,7 +28,7 @@ export function CheatDayControls() {
       <button
         className="cheat-day-button"
         type="button"
-        disabled={busy || !dashboard.state.dayLoaded}
+        disabled={dayBusy}
         aria-busy={state.trackingState === "running"}
         onClick={() =>
           void logic.setSkipped({ date: selectedDate, skipped: !skipped })
@@ -119,7 +119,7 @@ export function CheatDayControls() {
           <button
             className="cheat-day-button"
             type="button"
-            disabled={busy}
+            disabled={dayBusy}
             onClick={() =>
               logic.openForm({
                 date: selectedDate,
@@ -134,7 +134,7 @@ export function CheatDayControls() {
           <button
             className="cheat-day-button"
             type="button"
-            disabled={busy}
+            disabled={dayBusy}
             aria-busy={removing}
             onClick={() => void logic.remove({ date: selectedDate })}
           >
@@ -145,7 +145,7 @@ export function CheatDayControls() {
         <button
           className="cheat-day-button"
           type="button"
-          disabled={busy}
+          disabled={dayBusy}
           onClick={() =>
             logic.openForm({
               date: selectedDate,

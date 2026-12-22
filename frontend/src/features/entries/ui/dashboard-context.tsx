@@ -35,6 +35,11 @@ interface DashboardContextValue {
    * click on a disabled button is lost.
    */
   busy: boolean;
+  /**
+   * `busy`, or the day in view is not read yet. For the buttons that act on a
+   * value of the day: until then the page shows the values of another day.
+   */
+  dayBusy: boolean;
   audience: Audience;
 }
 
@@ -163,6 +168,12 @@ export function DashboardProvider({
     cheatLogic.cancelForm();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The form closes when the day in view changes.
   }, [cheatLogic, selectedDate]);
+  const busy =
+    form.logic.busy ||
+    actions.logic.busy ||
+    planned.logic.busy ||
+    cheat.logic.busy ||
+    weightBusy;
   const value: DashboardContextValue = {
     dashboard,
     form,
@@ -170,12 +181,8 @@ export function DashboardProvider({
     photos,
     planned,
     cheat,
-    busy:
-      form.logic.busy ||
-      actions.logic.busy ||
-      planned.logic.busy ||
-      cheat.logic.busy ||
-      weightBusy,
+    busy,
+    dayBusy: busy || !dashboard.state.dayLoaded,
     audience,
   };
   return (

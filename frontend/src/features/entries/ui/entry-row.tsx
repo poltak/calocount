@@ -20,7 +20,7 @@ export function EntryRow({
   /** Set for a row that stands for an entry that is still saving. */
   pending?: PendingKind;
 }) {
-  const { dashboard, form, actions, photos, planned, busy, audience } =
+  const { dashboard, form, actions, photos, planned, dayBusy, audience } =
     useDashboard();
   const readOnly = audience === "public";
   const { savedEntries, today, selectedDate, openDetailIds } = dashboard.state;
@@ -112,7 +112,7 @@ export function EntryRow({
               <button
                 className="save-entry-button"
                 type="button"
-                disabled={busy || saved}
+                disabled={dayBusy || saved}
                 aria-label={`Add ${entry.name} to saved entries`}
                 onClick={() => void actions.logic.saveForLater({ entry })}
               >
@@ -122,7 +122,7 @@ export function EntryRow({
                 <button
                   className="copy-button"
                   type="button"
-                  disabled={busy || dashboard.logic.todaySkipped}
+                  disabled={dayBusy || dashboard.logic.todaySkipped}
                   aria-label={`Copy ${entry.name} to today`}
                   aria-busy={copying}
                   onClick={() => void actions.logic.copyEntryToToday({ entry })}
@@ -133,7 +133,7 @@ export function EntryRow({
               <button
                 className="plan-button"
                 type="button"
-                disabled={busy || dashboard.logic.todaySkipped}
+                disabled={dayBusy || dashboard.logic.todaySkipped}
                 aria-busy={planningAgain}
                 aria-label={`Plan ${entry.name} again`}
                 onClick={() =>
@@ -149,7 +149,7 @@ export function EntryRow({
               <button
                 className="duplicate-button"
                 type="button"
-                disabled={busy}
+                disabled={dayBusy}
                 aria-label={`Duplicate ${entry.name}`}
                 aria-busy={duplicating}
                 onClick={() => void actions.logic.duplicateEntry({ entry })}
@@ -159,7 +159,7 @@ export function EntryRow({
               <button
                 className="edit-button"
                 type="button"
-                disabled={busy}
+                disabled={dayBusy}
                 aria-expanded={editing}
                 aria-label={`Edit ${entry.name}`}
                 onClick={() =>
@@ -173,7 +173,7 @@ export function EntryRow({
               <button
                 className="delete-button"
                 type="button"
-                disabled={busy}
+                disabled={dayBusy}
                 aria-label={`Delete ${entry.name}`}
                 aria-busy={deleting}
                 onClick={() => void actions.logic.deleteEntry({ entry })}

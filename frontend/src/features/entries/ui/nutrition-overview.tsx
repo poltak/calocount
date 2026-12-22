@@ -106,7 +106,10 @@ export function NutritionOverview() {
       controls="nutrition-details-content"
       onToggle={() => logic.toggleNutritionSection()}
     >
-      <div className="nutrition-overview-content">
+      <div
+        className="nutrition-overview-content"
+        aria-busy={logic.readingNewDay}
+      >
         <section
           className="panel nutrition-highlights"
           aria-labelledby="nutrition-overview-title"

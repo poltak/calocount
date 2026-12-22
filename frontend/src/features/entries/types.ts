@@ -21,7 +21,7 @@ export interface WeightSlotProps {
   selectedDate: string | null;
   /** The weight of the day in view. */
   weight: { weightKg: number; recordedAt: number } | null;
-  /** True while a change runs. */
+  /** True while a change runs, or while the day in view is not read yet. */
   busy: boolean;
   /** The days of the weight trend, oldest first: the last 7 or 30 days, or every day from the first weight. */
   trendDates: string[];

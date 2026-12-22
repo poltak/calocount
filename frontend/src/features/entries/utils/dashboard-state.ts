@@ -33,7 +33,7 @@ export interface DashboardState {
   loadDayError: string | null;
   /** The day that a change of day is reading, or `null`. The rows of the day before stay until it arrives. */
   loadingDate: string | null;
-  /** True when `skipped` and the goals below belong to `selectedDate`. A later read of the same day keeps it true. */
+  /** True when the entries, the weight, the goals and `skipped` belong to `selectedDate`. A later read of the same day keeps it true. */
   dayLoaded: boolean;
   /** Why the saved entries could not be read. The rest of the dashboard still loads. */
   loadSavedEntriesError: string | null;

@@ -271,6 +271,11 @@ and the list of skipped dates.
   a read. A disabled button drops that click. A change during a read is safe:
   it starts a new read, which replaces the older one. A caller whose read was
   replaced waits for the new one (`LatestRequest.run`).
+- **The values of the old day stay, dim, until the new day is read.** Then the
+  page does not jump. The buttons that act on a value of the day wait for the
+  read (`dayBusy`), because their value belongs to another day. The day arrows
+  do not wait, and nothing above them changes its height during a read, so a
+  second tap goes one more day.
 - **A form stays open until the dashboard has read the change.** A form that
   closes before that shows the old values, and a saved change looks lost.
 - **A result is a toast, not a line at the top of the page.** The buttons of an

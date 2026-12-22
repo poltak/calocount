@@ -77,6 +77,7 @@ describe("DashboardLogic day change tests", () => {
     expect(app.logic.state.loadDayState).toEqual("error");
     expect(app.logic.state.calorieGoal).toBeNull();
     expect(app.logic.state.proteinGoal).toBeNull();
+    expect(app.logic.readingNewDay).toEqual(false);
     expect(
       app.logic.state.calorieTargets.find(
         (day) => day.date === dateAgo(app, 1),
@@ -111,10 +112,13 @@ describe("DashboardLogic loaded day tests", () => {
     const select = app.logic.selectDate({ date: dateAgo(app, 1) });
     await next.reached;
     expect(app.logic.state.dayLoaded).toEqual(false);
+    expect(app.logic.readingNewDay).toEqual(true);
+    expect(app.logic.state.proteinGoal).not.toBeNull();
     next.release();
     await select;
 
     expect(app.logic.state.dayLoaded).toEqual(true);
+    expect(app.logic.readingNewDay).toEqual(false);
   });
 });
 

@@ -3,6 +3,21 @@
  * weight trend with its own form, the "Last 4 weeks" panel, and the nutrition
  * details bar. It comes last, so these rules override the parts before it.
  */
+
+/*
+ * The values of the day before stay until the new day is read, so that the page
+ * does not jump. The delay keeps a fast read from a flicker.
+ */
+:is(
+  .summary-grid,
+  .macro-panel,
+  .meals-panel,
+  .nutrition-overview-content
+)[aria-busy="true"] {
+  opacity: 0.55;
+  transition: opacity 0s 150ms;
+}
+
 .streak-chip {
   padding: 4px 9px;
   border: 1px solid var(--line);
@@ -13,6 +28,16 @@
 }
 .streak-chip > span {
   color: var(--orange);
+}
+@media (max-width: 620px) {
+  /*
+   * The chips always get their own row, whatever the length of the date. If the
+   * row comes and goes from day to day, the arrows below it move away from the
+   * next tap.
+   */
+  .date-heading:has(.streak-chip) h1 {
+    flex-basis: 100%;
+  }
 }
 
 .date-pill {

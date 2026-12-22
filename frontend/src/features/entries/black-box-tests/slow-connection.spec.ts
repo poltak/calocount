@@ -1,7 +1,8 @@
 import { expect } from "@playwright/test";
 import { test } from "../../core/black-box-tests/black-box-test.js";
+import { DashboardPanelsPageObject } from "./dashboard-panels-page-object.js";
 import { MessagesPageObject } from "./messages-page-object.js";
-import { TodayPageObject } from "./today-page-object.js";
+import { daysAgo, TodayPageObject } from "./today-page-object.js";
 
 const SOUP = { name: "Yesterday soup", calories: 300 };
 const NO_CONNECTION =
@@ -79,5 +80,50 @@ test.describe("the owner on a slow connection", () => {
     await expect(messages.message(NO_CONNECTION)).toBeVisible();
     await today.entryButton("Yesterday soup", "Cancel").click();
     await expect(messages.message(NO_CONNECTION)).toBeHidden();
+  });
+
+  test("should keep the day arrow in place while a day loads, so that a second tap goes one more day back", async ({
+    page,
+    holdRequests,
+  }) => {
+    const today = new TodayPageObject(page);
+    const panels = new DashboardPanelsPageObject(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await today.goto();
+    await today.addEntry({ name: "Oats", calories: 400 });
+    await today.logHistory([{ daysAgo: 1, entry: SOUP }]);
+    await expect(panels.loggingStreak).toBeVisible();
+    const arrow = await today.previousDayButton.boundingBox();
+    const reads = await holdRequests({ page, kind: "reads" });
+
+    await today.previousDayButton.click();
+    await reads.reached;
+
+    await expect(today.dayHeadingOf(daysAgo(1))).toBeVisible();
+    expect(await today.previousDayButton.boundingBox()).toEqual(arrow);
+    await today.previousDayButton.click();
+    await reads.release();
+    await expect(today.dayHeadingOf(daysAgo(2))).toBeVisible();
+  });
+
+  test("should hold the buttons of the rows while another day loads, and not say that the protein goal is missing", async ({
+    page,
+    holdRequests,
+  }) => {
+    const today = new TodayPageObject(page);
+    await today.goto();
+    await today.addEntry(SOUP);
+    const reads = await holdRequests({ page, kind: "reads" });
+
+    await today.goToPreviousDay();
+    await reads.reached;
+
+    await expect(today.entryButton("Yesterday soup", "Delete")).toBeDisabled();
+    await expect(today.addWeightButton).toBeDisabled();
+    await expect(today.proteinTotal(0)).toBeVisible();
+    await reads.release();
+
+    await expect(today.entry("Yesterday soup")).toBeHidden();
+    await expect(today.addWeightButton).toBeEnabled();
   });
 });

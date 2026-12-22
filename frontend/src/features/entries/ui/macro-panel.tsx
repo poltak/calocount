@@ -41,6 +41,7 @@ export function MacroPanel() {
     <section
       className="panel macro-panel compact-dashboard-panel"
       aria-labelledby="macros"
+      aria-busy={dashboard.logic.readingNewDay}
     >
       <div className="panel-heading compact-heading">
         <div>

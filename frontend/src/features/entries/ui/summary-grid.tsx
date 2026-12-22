@@ -277,6 +277,7 @@ export function SummaryGrid() {
   return (
     <section
       className="summary-grid"
+      aria-busy={dashboard.logic.readingNewDay}
       aria-label="Daily calorie, protein and weight summary"
     >
       <article className="summary-card calories-card" aria-label="Calories">
@@ -288,26 +289,31 @@ export function SummaryGrid() {
           <div className="summary-copy protein-goal-unavailable">
             <CardLabel dot="protein-dot" label="Protein" />
             <p className="metric-value">Goal unavailable</p>
-            <p className="metric-subtitle">
-              Record a weight to calculate your daily protein goal.
-            </p>
-            {audience === "public" ? (
-              <span className="protein-goal-hint">
-                Record a weight in the owner dashboard.
-              </span>
-            ) : (
-              <a
-                className="secondary-button protein-goal-link"
-                href="#weight"
-                onClick={(event) => {
-                  // The browser would move the address first and take the focus from the form.
-                  event.preventDefault();
-                  dashboard.logic.requestWeightForm();
-                  void navigate({ hash: "#weight" });
-                }}
-              >
-                Record weight
-              </a>
+            {/* When the day could not be read, a missing weight is not the reason. */}
+            {state.dayLoaded && (
+              <>
+                <p className="metric-subtitle">
+                  Record a weight to calculate your daily protein goal.
+                </p>
+                {audience === "public" ? (
+                  <span className="protein-goal-hint">
+                    Record a weight in the owner dashboard.
+                  </span>
+                ) : (
+                  <a
+                    className="secondary-button protein-goal-link"
+                    href="#weight"
+                    onClick={(event) => {
+                      // The browser would move the address first and take the focus from the form.
+                      event.preventDefault();
+                      dashboard.logic.requestWeightForm();
+                      void navigate({ hash: "#weight" });
+                    }}
+                  >
+                    Record weight
+                  </a>
+                )}
+              </>
             )}
           </div>
         ) : (

@@ -38,12 +38,13 @@ export function DateStrip() {
       <div className="date-heading">
         <p className="eyebrow">Your log</p>
         <h1 id="today">{`${weekdayOf(selected)}, ${fullDateLabel(selected)}`}</h1>
+        {/* Out of the layout: a chip here can wrap, and the arrows then move away from the next tap. */}
+        <output className="sr-only">
+          {state.loadingDate !== null && "Loading…"}
+        </output>
         {selected === state.today && <span className="today-chip">Today</span>}
         {selected === tomorrow && (
           <span className="today-chip planning-chip">Tomorrow · planning</span>
-        )}
-        {state.loadingDate !== null && (
-          <output className="today-chip">Loading…</output>
         )}
         {loggingStreak >= 2 && (
           <span className="streak-chip">

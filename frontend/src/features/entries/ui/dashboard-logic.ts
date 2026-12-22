@@ -53,7 +53,6 @@ const UNREAD_DAY = {
   dayLoaded: false,
   calorieGoal: null,
   skipped: false,
-  proteinGoal: null,
 } satisfies Partial<DashboardState>;
 
 /** The dashboard: the day in view, its entries, the recent days, and, for the owner, the saved entries. */
@@ -78,6 +77,7 @@ export class DashboardLogic extends Logic<
         loadDayError: null,
         loadingDate: null,
         ...UNREAD_DAY,
+        proteinGoal: null,
         loadSavedEntriesError: null,
         weightFormRequest: 0,
         publicViewOff: false,
@@ -322,6 +322,12 @@ export class DashboardLogic extends Logic<
     return fourWeekBalanceOf(this.state);
   }
 
+  /** True while the values on the page are those of another day than the day in view. */
+  get readingNewDay(): boolean {
+    const { dayLoaded, loadDayState } = this.state;
+    return !dayLoaded && loadDayState !== "error";
+  }
+
   get todaySkipped(): boolean {
     const { today, skippedDates } = this.state;
     return today !== null && skippedDates.includes(today);
@@ -543,7 +549,9 @@ export class DashboardLogic extends Logic<
             loadDayError: failureMessage(error),
             loadingDate: null,
             // Rows of another day must not stay under this day.
-            ...(this.shownDate === date ? {} : { entries: [], weight: null }),
+            ...(this.shownDate === date
+              ? {}
+              : { entries: [], weight: null, proteinGoal: null }),
           });
         }
       }
