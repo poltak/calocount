@@ -5,7 +5,7 @@ import {
 } from "../../core/tests/full-application.js";
 import type { NewEntryValues } from "../utils/entry-form.js";
 import { EntryFormLogic } from "./entry-form-logic.js";
-import { todayKey } from "./entry-test-helpers.js";
+import { readEntryView, seedEntry, todayKey } from "./entry-test-helpers.js";
 
 const VALUES: NewEntryValues = {
   time: "08:15",
@@ -73,5 +73,51 @@ describe("EntryFormLogic pending row tests", () => {
 
     expect(app.logic.state.addEntryState).toEqual("error");
     expect(app.logic.state.pendingEntries).toEqual([]);
+  });
+});
+
+describe("EntryFormLogic edit tests", () => {
+  it("should keep the edit open until the dashboard has read again", async () => {
+    const app = await setupTest();
+    const entry = await readEntryView(app, await seedEntry(app));
+    let startRead!: () => void;
+    const readStarted = new Promise<void>((resolve) => {
+      startRead = resolve;
+    });
+    let finishRead!: () => void;
+    const read = new Promise<void>((resolve) => {
+      finishRead = resolve;
+    });
+    app.logic.events.listen(async () => {
+      startRead();
+      await read;
+    });
+    app.logic.startEdit({ entry });
+    app.logic.changeDraft({ field: "calories", value: "555" });
+
+    const saveP = app.logic.saveEdit();
+    await readStarted;
+
+    expect(await readEntryView(app, entry.id)).toMatchObject({ calories: 555 });
+    expect(app.logic.state.saveEntryState).toEqual("running");
+    expect(app.logic.state.draft?.totals.calories).toEqual("555");
+
+    finishRead();
+    await saveP;
+
+    expect(app.logic.state.saveEntryState).toEqual("success");
+    expect(app.logic.state.draft).toEqual(null);
+  });
+
+  it("should keep an edit of another entry that opens during that read", async () => {
+    const app = await setupTest();
+    const saved = await readEntryView(app, await seedEntry(app));
+    const other = await readEntryView(app, await seedEntry(app));
+    app.logic.events.listen(() => app.logic.startEdit({ entry: other }));
+    app.logic.startEdit({ entry: saved });
+
+    await app.logic.saveEdit();
+
+    expect(app.logic.state.draft?.original.id).toEqual(other.id);
   });
 });

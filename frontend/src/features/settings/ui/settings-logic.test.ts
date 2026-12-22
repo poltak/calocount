@@ -76,6 +76,36 @@ describe("SettingsLogic tests", () => {
     });
   });
 
+  it("should keep the dialog open until the dashboard has read again", async () => {
+    const { logic } = await setupTest();
+    let startRead!: () => void;
+    const readStarted = new Promise<void>((resolve) => {
+      startRead = resolve;
+    });
+    let finishRead!: () => void;
+    const read = new Promise<void>((resolve) => {
+      finishRead = resolve;
+    });
+    logic.events.listen(async () => {
+      startRead();
+      await read;
+    });
+
+    const saving = saveWith(logic, (form) => {
+      form.changeDraft({ change: { calories: "2100" } });
+    });
+    await readStarted;
+
+    expect(logic.state.saveState).toEqual("running");
+    expect(logic.state.isOpen).toEqual(true);
+
+    finishRead();
+    await saving;
+
+    expect(logic.state.saveState).toEqual("success");
+    expect(logic.state.isOpen).toEqual(false);
+  });
+
   it("should keep a custom nutrition goal and a goal that the owner turned off", async () => {
     const { logic } = await setupTest();
 

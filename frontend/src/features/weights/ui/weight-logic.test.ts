@@ -60,6 +60,38 @@ describe("WeightLogic tests", () => {
     expect(day.weight?.recordedAt).toBeGreaterThan(0);
   });
 
+  it("should keep the form open until the dashboard has read again", async () => {
+    const app = await setupTest();
+    const { logic } = app;
+    let startRead!: () => void;
+    const readStarted = new Promise<void>((resolve) => {
+      startRead = resolve;
+    });
+    let finishRead!: () => void;
+    const read = new Promise<void>((resolve) => {
+      finishRead = resolve;
+    });
+    logic.events.listen(async () => {
+      startRead();
+      await read;
+    });
+    logic.openForm({ current: null });
+    logic.changeDraft({ value: "71.4" });
+
+    const saving = logic.save({ date: todayKey(app) });
+    await readStarted;
+
+    expect((await readDay(app, todayKey(app))).weight?.weightKg).toEqual(71.4);
+    expect(logic.busy).toEqual(true);
+    expect(logic.state.draft).toEqual("71.4");
+
+    finishRead();
+    await saving;
+
+    expect(logic.state.saveState).toEqual("success");
+    expect(logic.state.draft).toEqual(null);
+  });
+
   it("should change the weight of an earlier day and leave the other days alone", async () => {
     const app = await setupTest();
     const { logic } = app;

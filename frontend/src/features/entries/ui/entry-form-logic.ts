@@ -294,11 +294,15 @@ export class EntryFormLogic extends Logic<
       } catch (error) {
         throw new Error(failureMessage(error), { cause: error });
       }
-      this.setState({ draft: null });
-      this.events.emitDetached({
+      // The edit stays open until the dashboard has read again, so that the row does not show the old values.
+      await this.events.emit({
         type: "entriesChanged",
         message: "Entry saved.",
       });
+      // An insight can open the edit of another entry during that read.
+      if (this.state.draft?.original.id === draft.original.id) {
+        this.setState({ draft: null });
+      }
     });
   }
 

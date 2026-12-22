@@ -132,11 +132,12 @@ export class SettingsLogic extends Logic<
       } catch (error) {
         throw new Error(failureMessage(error), { cause: error });
       }
-      this.setState({ isOpen: false });
-      this.events.emitDetached({
+      // The dialog stays open until the dashboard shows the new targets.
+      await this.events.emit({
         type: "settingsSaved",
         message: "Targets saved.",
       });
+      this.setState({ isOpen: false });
     });
   }
 }

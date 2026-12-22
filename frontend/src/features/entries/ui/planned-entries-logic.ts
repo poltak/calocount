@@ -332,13 +332,14 @@ export class PlannedEntriesLogic extends Logic<
         return requireApiSuccess(response);
       }
       const { entry } = await response.json();
-      this.cancelConsume();
-      await this.load({ date: this.state.date });
-      this.events.emitDetached({
+      // The plan stays until the dashboard shows its entry.
+      await this.events.emit({
         type: "entriesChanged",
         message: "Planned entry logged.",
         date: calendar.dateKey(entry.consumedAt),
       });
+      await this.load({ date: this.state.date });
+      this.cancelConsume();
     });
   }
 

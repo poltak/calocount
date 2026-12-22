@@ -1,3 +1,4 @@
+import type { EventEmitter } from "@app/common/features/core/events/event-emitter";
 import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { fullDateLabel } from "../../core/utils/dashboard-format.js";
@@ -5,11 +6,7 @@ import { cx } from "../../core/utils/class-names.js";
 import type { InsightsSlotProps } from "../../insights/types.js";
 import type { SettingsEvents } from "../../settings/types.js";
 import type { WeightEvents } from "../../weights/types.js";
-import type {
-  CalendarSlotProps,
-  EntryEvents,
-  WeightSlotProps,
-} from "../types.js";
+import type { CalendarSlotProps, WeightSlotProps } from "../types.js";
 import { CalorieTrendPanel } from "./calorie-trend-panel.js";
 import { DashboardProvider, useDashboard } from "./dashboard-context.js";
 import { DashboardTopbar } from "./dashboard-topbar.js";
@@ -33,7 +30,9 @@ import { SummaryGrid } from "./summary-grid.js";
  * event waits only for the dashboard, so that its pending row goes with the
  * dashboard's read.
  */
-function withoutWaiting(emitter: EntryEvents): EntryEvents {
+function withoutWaiting<Event>(
+  emitter: Pick<EventEmitter<Event>, "listen">,
+): Pick<EventEmitter<Event>, "listen"> {
   return {
     listen: (listener) =>
       emitter.listen((event) => {
@@ -206,8 +205,8 @@ function DashboardView(props: DashboardPageProps) {
         withoutWaiting(actions.logic.events),
         withoutWaiting(cheat.logic.events),
       ],
-      settingsEvents: settingsEvents ? [settingsEvents] : [],
-      weightEvents: weightEvents ? [weightEvents] : [],
+      settingsEvents: settingsEvents ? [withoutWaiting(settingsEvents)] : [],
+      weightEvents: weightEvents ? [withoutWaiting(weightEvents)] : [],
       audience: props.audience,
       ...(props.audience === "owner" ? { onInspectEntry } : {}),
     }),

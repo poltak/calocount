@@ -248,6 +248,42 @@ describe("PlannedEntriesLogic", () => {
     ]);
   });
 
+  it("keeps the plan until the dashboard shows its entry", async () => {
+    const app = await setupTest();
+    await app.logic.load({ date: todayKey(app) });
+    await app.logic.planNew({ entry: { items: [soup] } });
+    const plan = app.logic.state.plans[0]!;
+    let startRead!: () => void;
+    const readStarted = new Promise<void>((resolve) => {
+      startRead = resolve;
+    });
+    let finishRead!: () => void;
+    const read = new Promise<void>((resolve) => {
+      finishRead = resolve;
+    });
+    app.logic.events.listen(async () => {
+      startRead();
+      await read;
+    });
+    app.logic.startConsume({ planId: plan.id });
+
+    const consume = app.logic.confirmConsume();
+    await readStarted;
+
+    expect(await readPlans(app)).toEqual([]);
+    expect(await readMeals(app)).toHaveLength(1);
+    expect(app.logic.state.consumeState).toBe("running");
+    expect(app.logic.state.consumingPlanId).toBe(plan.id);
+    expect(app.logic.state.plans).toEqual([plan]);
+
+    finishRead();
+    await consume;
+
+    expect(app.logic.state.consumeState).toBe("success");
+    expect(app.logic.state.consumingPlanId).toBeNull();
+    expect(app.logic.state.plans).toEqual([]);
+  });
+
   it("requires a time for a past plan and logs it on the plan's date", async () => {
     const app = await setupTest();
     const date = todayKey(app);

@@ -71,11 +71,12 @@ export class WeightLogic extends Logic<WeightProps, WeightState, WeightEvent> {
       } catch (error) {
         throw new Error(failureMessage(error), { cause: error });
       }
-      this.setState({ draft: null });
-      this.events.emitDetached({
+      // The form stays open until the dashboard shows the new weight.
+      await this.events.emit({
         type: "weightSaved",
         message: "Weight saved.",
       });
+      this.setState({ draft: null });
     });
   }
 }
