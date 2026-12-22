@@ -42,6 +42,9 @@ export function DateStrip() {
         {selected === tomorrow && (
           <span className="today-chip planning-chip">Tomorrow · planning</span>
         )}
+        {state.loadingDate !== null && (
+          <output className="today-chip">Loading…</output>
+        )}
         {loggingStreak >= 2 && (
           <span className="streak-chip">
             <span aria-hidden="true">✦ </span>

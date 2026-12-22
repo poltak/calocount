@@ -247,6 +247,9 @@ describe("EntryFormLogic add tests", () => {
 
     expect(app.logic.state.addEntryError).toEqual(NO_CONNECTION);
     expect(app.logic.state.addFormOpen).toEqual(true);
+
+    app.logic.closeAddForm();
+    expect(app.logic.state.addEntryError).toEqual(null);
   });
 });
 
@@ -514,5 +517,8 @@ describe("EntryFormLogic edit tests", () => {
     expect(app.logic.state.saveEntryState).toEqual("error");
     expect(app.logic.state.saveEntryError).toEqual("Entry not found.");
     expect(app.logic.state.draft).not.toEqual(null);
+
+    app.logic.cancelEdit();
+    expect(app.logic.state.saveEntryError).toEqual(null);
   });
 });

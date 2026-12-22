@@ -1,5 +1,6 @@
 import { TEST_TIME } from "../../core/black-box-tests/black-box-test.js";
 import type { Locator, Page } from "@playwright/test";
+import { MessagesPageObject } from "./messages-page-object.js";
 
 /** A file for the photo field. */
 export interface PhotoFile {
@@ -159,10 +160,12 @@ export class TodayPageObject {
     this.nutritionOverview = page.getByRole("heading", {
       name: "Nutrition overview",
     });
-    this.photoPreview = page.getByRole("dialog");
     this.photoPreviewCloseButton = page.getByRole("button", {
       name: "Close photo preview",
     });
+    this.photoPreview = page
+      .getByRole("dialog")
+      .filter({ has: this.photoPreviewCloseButton });
   }
 
   async goto(): Promise<void> {
@@ -345,10 +348,6 @@ export class TodayPageObject {
     });
   }
 
-  entryFormError(message: string): Locator {
-    return this.page.getByText(message, { exact: true });
-  }
-
   async fillEntryForm(entry: NewEntry): Promise<void> {
     const form = this.addEntryForm;
     if (entry.time !== undefined) {
@@ -499,11 +498,7 @@ export class TodayPageObject {
 
   async copyEntryToToday(name: string): Promise<void> {
     await this.entryButton(name, "Copy to today").click();
-    await this.copiedNotice(name).waitFor();
-  }
-
-  copiedNotice(name: string): Locator {
-    return this.page.getByText(`Copied “${name}” to today.`, { exact: true });
+    await new MessagesPageObject(this.page).copied(name).waitFor();
   }
 
   async duplicateEntry(name: string): Promise<void> {

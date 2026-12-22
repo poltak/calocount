@@ -1,7 +1,6 @@
 import type { EventEmitter } from "@app/common/features/core/events/event-emitter";
 import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
-import { fullDateLabel } from "../../core/utils/dashboard-format.js";
 import { cx } from "../../core/utils/class-names.js";
 import type { InsightsSlotProps } from "../../insights/types.js";
 import type { SettingsEvents } from "../../settings/types.js";
@@ -9,6 +8,7 @@ import type { WeightEvents } from "../../weights/types.js";
 import type { CalendarSlotProps, WeightSlotProps } from "../types.js";
 import { CalorieTrendPanel } from "./calorie-trend-panel.js";
 import { DashboardProvider, useDashboard } from "./dashboard-context.js";
+import { DashboardMessages } from "./dashboard-messages.js";
 import { DashboardTopbar } from "./dashboard-topbar.js";
 import { DateStrip } from "./date-strip.js";
 import { LastFourWeeksPanel } from "./last-four-weeks-panel.js";
@@ -39,35 +39,6 @@ function withoutWaiting<Event>(
         Promise.resolve(listener(event)).catch(() => undefined);
       }),
   };
-}
-
-function Feedback() {
-  const { dashboard, form, actions, cheat } = useDashboard();
-  const { state } = dashboard;
-  const error =
-    form.state.addEntryError ??
-    form.state.saveEntryError ??
-    actions.state.actError ??
-    cheat.state.removeError ??
-    state.loadDayError ??
-    (state.loaded ? state.loadDashboardError : null);
-  const loadingLabel =
-    state.loadingDate !== null
-      ? `Loading ${fullDateLabel(state.loadingDate)}…`
-      : null;
-  const message = error ?? loadingLabel ?? state.statusMessage;
-  if (!message) {
-    return null;
-  }
-  return (
-    <div
-      className={cx("action-feedback", error && "error")}
-      role={error ? "alert" : "status"}
-      aria-live="polite"
-    >
-      {message}
-    </div>
-  );
 }
 
 function LoadingState() {
@@ -241,7 +212,7 @@ function DashboardView(props: DashboardPageProps) {
       )}
       {owner?.belowTopbar}
       {state.loaded && !owner && <PublicBanner />}
-      <Feedback />
+      <DashboardMessages />
       {state.loaded ? (
         <>
           <DateStrip />

@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "../../core/black-box-tests/black-box-test.js";
+import { MessagesPageObject } from "./messages-page-object.js";
 import { TodayPageObject, type PhotoFile } from "./today-page-object.js";
 
 const PNG_PHOTO: PhotoFile = {
@@ -71,6 +72,7 @@ test.describe("the owner adds a photo to an entry", () => {
     page,
   }) => {
     const today = new TodayPageObject(page);
+    const messages = new MessagesPageObject(page);
     await today.goto();
     await today.openEntryForm();
     await today.fillEntryForm({
@@ -82,7 +84,7 @@ test.describe("the owner adds a photo to an entry", () => {
     await today.saveEntryForm();
 
     await expect(
-      today.entryFormError("Select a JPEG, PNG, or WebP image."),
+      messages.message("Select a JPEG, PNG, or WebP image."),
     ).toBeVisible();
     await expect(today.entry("Photo snack")).toHaveCount(0);
     await expect(today.entriesPanel).toContainText("Entries 0");
@@ -92,6 +94,7 @@ test.describe("the owner adds a photo to an entry", () => {
     page,
   }) => {
     const today = new TodayPageObject(page);
+    const messages = new MessagesPageObject(page);
     await today.goto();
     await today.openEntryForm();
     await today.fillEntryForm({
@@ -107,7 +110,7 @@ test.describe("the owner adds a photo to an entry", () => {
     await today.saveEntryForm();
 
     await expect(
-      today.entryFormError("Select an image that is 10 MB or smaller."),
+      messages.message("Select an image that is 10 MB or smaller."),
     ).toBeVisible();
     await expect(today.entry("Photo snack")).toHaveCount(0);
 

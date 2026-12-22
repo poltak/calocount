@@ -424,6 +424,17 @@ describe("DashboardLogic change tests", () => {
     expect(logic.state.days.at(-1)?.calories).toEqual(95);
   });
 
+  it("should count each confirmation, so that the same text shows again", async () => {
+    const { events, logic } = await setupTest();
+    await events.emit({ type: "entriesChanged", message: "Entry added." });
+    const { statusCount } = logic.state;
+
+    await events.emit({ type: "entriesChanged", message: "Entry added." });
+
+    expect(logic.state.statusMessage).toEqual("Entry added.");
+    expect(logic.state.statusCount).toEqual(statusCount + 1);
+  });
+
   it("should move to the day of a change, as when a saved entry is tracked", async () => {
     const { events, logic, ...app } = await setupTest();
     await logic.selectDate({ date: dateAgo(app, 1) });

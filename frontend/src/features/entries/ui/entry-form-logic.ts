@@ -99,7 +99,7 @@ export class EntryFormLogic extends Logic<
   }
 
   closeAddForm(): void {
-    this.setState({ addFormOpen: false });
+    this.setState({ addFormOpen: false, addEntryError: null });
   }
 
   /** Log an entry on `date`, at the time in the form. */
@@ -188,7 +188,7 @@ export class EntryFormLogic extends Logic<
   }
 
   cancelEdit(): void {
-    this.setState({ draft: null });
+    this.setState({ draft: null, saveEntryError: null });
   }
 
   changeDraft(change: DraftChange): void {

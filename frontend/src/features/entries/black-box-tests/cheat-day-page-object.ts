@@ -54,11 +54,6 @@ export class CheatDayPageObject {
     this.weeklyCount = page.getByText(/\d+ cheat days? in the last 7 days/);
   }
 
-  /** The confirmation under the top bar, such as "Cheat day saved.". */
-  confirmation(text: string): Locator {
-    return this.page.getByRole("status").filter({ hasText: text });
-  }
-
   async openForm(button: Locator): Promise<void> {
     await button.click();
     await this.form.waitFor();

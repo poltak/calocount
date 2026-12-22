@@ -10,7 +10,6 @@ export function PlannedEntriesPanel() {
   const future = today !== null && logic.isFutureDay({ today });
   const blocked = today === null ? null : logic.planBlockedReason({ today });
   const consuming = state.consumeState === "running";
-  const error = state.loadError ?? state.actError;
   return (
     <section
       className="panel planned-panel"
@@ -25,16 +24,13 @@ export function PlannedEntriesPanel() {
           </h2>
         </div>
       </div>
-      {error !== null && (
+      {state.loadError !== null && (
         <p className="planned-error" role="alert">
-          {error}
+          {state.loadError}
         </p>
       )}
       {blocked !== null && state.plans.length > 0 && (
         <p className="planned-hint">{blocked}</p>
-      )}
-      {state.notice !== null && (
-        <output className="planned-notice">{state.notice}</output>
       )}
       {state.plans.length === 0 ? (
         <div className="planned-empty">

@@ -113,6 +113,7 @@ export class DashboardLogic extends Logic<
         entries: [],
         savedEntries: [],
         statusMessage: null,
+        statusCount: 0,
         nutritionOpen: false,
         trendNutrient: "fiberG",
         openDetailIds: [],
@@ -234,6 +235,7 @@ export class DashboardLogic extends Logic<
     if (!entry) {
       this.setState({
         statusMessage: "The historical entry could not be loaded.",
+        statusCount: this.state.statusCount + 1,
       });
       return null;
     }
@@ -380,6 +382,7 @@ export class DashboardLogic extends Logic<
       event.date !== selectedDate;
     this.setState({
       statusMessage: event.message,
+      statusCount: this.state.statusCount + 1,
       ...(moves
         ? {
             selectedDate: event.date ?? selectedDate,
@@ -403,7 +406,10 @@ export class DashboardLogic extends Logic<
   }
 
   private onChange(message: string): Promise<void> {
-    this.setState({ statusMessage: message });
+    this.setState({
+      statusMessage: message,
+      statusCount: this.state.statusCount + 1,
+    });
     return this.loadDashboard();
   }
 

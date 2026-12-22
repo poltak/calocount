@@ -126,12 +126,6 @@
   color: var(--red);
   font-size: 12px;
 }
-.planned-notice {
-  display: block;
-  margin-top: 12px;
-  color: var(--muted-strong);
-  font-size: 12px;
-}
 /* The panel is narrow on a wide screen too, so the values always have their own line. */
 .saved-entry-row .meal-macros {
   display: grid;

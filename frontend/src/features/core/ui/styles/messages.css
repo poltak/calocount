@@ -1,0 +1,94 @@
+/*
+ * The messages of the dashboard. They use the shared toast part, whose own
+ * look comes from Tailwind classes. This app does not load Tailwind, so the
+ * place and the look are here.
+ */
+[data-slot="toast-viewport"] {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  /* Above the photo preview, which has 20. */
+  z-index: 30;
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+[data-slot="toast"] {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-tile);
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+  color: var(--foreground);
+  pointer-events: auto;
+  transform: translate(
+    var(--toast-swipe-movement-x),
+    var(--toast-swipe-movement-y)
+  );
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+[data-slot="toast"][data-starting-style],
+[data-slot="toast"][data-ending-style] {
+  opacity: 0;
+}
+[data-slot="toast"][data-limited] {
+  display: none;
+}
+[data-slot="toast-content"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+}
+[data-slot="toast-content"] > div {
+  flex: 1;
+  min-width: 0;
+}
+[data-slot="toast-icon"] {
+  display: flex;
+  flex: none;
+  color: var(--red);
+}
+[data-slot="toast-icon"] svg {
+  width: 16px;
+  height: 16px;
+}
+[data-slot="toast-title"] {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+[data-slot="toast-close"] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+}
+[data-slot="toast-close"]:hover {
+  background: var(--button-quiet-hover-background);
+  color: var(--foreground);
+}
+[data-slot="toast-close"] svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 620px) {
+  [data-slot="toast-close"] {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="toast"] {
+    transition: none;
+  }
+}

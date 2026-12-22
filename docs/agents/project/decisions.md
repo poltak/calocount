@@ -62,7 +62,10 @@ The project's own choices, with their reasons. Read this file when you read
   and their old tests have no new place.
 - **Calocount's own stylesheet.** The new React frontend keeps the earlier app's
   look, with its palette and dark mode. It does
-  not use the template's shared UI components. A new panel in
+  not use the template's shared UI components, except the toast of the
+  dashboard messages. The app does not load Tailwind, so the classes of a
+  shared part do nothing, and `messages.css` gives the toast its place and
+  look. A new panel in
   `.content-grid .primary-column` needs a `grid-column` rule next to the
   placement rules in `calocount-9.css`, or `grid-auto-flow: row dense` puts it
   in the first free cell. Facts that a new style must respect:
@@ -270,3 +273,10 @@ and the list of skipped dates.
   replaced waits for the new one (`LatestRequest.run`).
 - **A form stays open until the dashboard has read the change.** A form that
   closes before that shows the old values, and a saved change looks lost.
+- **A result is a toast, not a line at the top of the page.** The buttons of an
+  entry are up to 2,500px below the top on a phone, so the owner did not see
+  why a copy failed. A line in the page also moves the buttons below it, and
+  the next click misses them. Each source of an error has its own toast, so an
+  old error does not hide a new result. An error stays until the owner closes
+  it, tries again or cancels the form. A message that belongs to one field or
+  one form stays in that form.

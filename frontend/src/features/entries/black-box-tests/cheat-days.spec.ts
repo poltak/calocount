@@ -3,6 +3,7 @@ import { test } from "../../core/black-box-tests/black-box-test.js";
 import { PlannedEntriesPageObject } from "./planned-entries-page-object.js";
 import { CheatDayPageObject } from "./cheat-day-page-object.js";
 import { DashboardPanelsPageObject } from "./dashboard-panels-page-object.js";
+import { MessagesPageObject } from "./messages-page-object.js";
 import { daysAgo, fullDayLabel, TodayPageObject } from "./today-page-object.js";
 
 test.describe("the owner marks a cheat day", () => {
@@ -10,6 +11,7 @@ test.describe("the owner marks a cheat day", () => {
     page,
   }) => {
     const today = new TodayPageObject(page);
+    const messages = new MessagesPageObject(page);
     const panels = new DashboardPanelsPageObject(page);
     const cheat = new CheatDayPageObject(page);
     await today.goto();
@@ -27,7 +29,7 @@ test.describe("the owner marks a cheat day", () => {
     await expect(cheat.label).toHaveText("Cheat day");
     await expect(today.calorieTotal(2600)).toBeVisible();
     await expect(today.summary).toContainText("200 kcal left today");
-    await expect(cheat.confirmation("Cheat day saved.")).toBeVisible();
+    await expect(messages.message("Cheat day saved.")).toBeVisible();
     await expect(panels.dayPill(daysAgo(0))).toHaveAccessibleName(
       `${fullDayLabel(daysAgo(0))}, cheat day, 2600 calories so far`,
     );
@@ -107,6 +109,7 @@ test.describe("the owner marks a cheat day", () => {
     page,
   }) => {
     const today = new TodayPageObject(page);
+    const messages = new MessagesPageObject(page);
     const panels = new DashboardPanelsPageObject(page);
     const cheat = new CheatDayPageObject(page);
     await today.goto();
@@ -119,7 +122,7 @@ test.describe("the owner marks a cheat day", () => {
     await expect(cheat.label).toBeHidden();
     await expect(cheat.weeklyCount).toBeHidden();
     await expect(today.summary).toContainText("200 kcal over target");
-    await expect(cheat.confirmation("Cheat day removed.")).toBeVisible();
+    await expect(messages.message("Cheat day removed.")).toBeVisible();
     await expect(panels.dayPill(daysAgo(0))).not.toHaveAccessibleName(
       /cheat day/,
     );

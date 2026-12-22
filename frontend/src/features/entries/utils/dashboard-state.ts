@@ -89,6 +89,8 @@ export interface DashboardState {
   savedEntries: SavedEntry[];
   /** The confirmation of the last change. */
   statusMessage: string | null;
+  /** Counts the confirmations, so that the same text shows again after a second change. */
+  statusCount: number;
   /** True when the owner opened the nutrition details. They start closed. */
   nutritionOpen: boolean;
   trendNutrient: NutrientKey;
