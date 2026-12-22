@@ -125,10 +125,7 @@ export function EntryRow({
                   disabled={busy || dashboard.logic.todaySkipped}
                   aria-label={`Copy ${entry.name} to today`}
                   aria-busy={copying}
-                  onClick={() =>
-                    today &&
-                    void actions.logic.copyEntryToToday({ entry, today })
-                  }
+                  onClick={() => void actions.logic.copyEntryToToday({ entry })}
                 >
                   {copying ? "Copying…" : "Copy to today"}
                 </button>

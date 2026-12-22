@@ -108,10 +108,7 @@ describe("EntryActionsLogic pending row tests", () => {
     });
     const entry = await readEntryView(app, id, dateAgo(app, 1));
 
-    const copyP = app.logic.copyEntryToToday({
-      entry,
-      today: todayKey(app),
-    });
+    const copyP = app.logic.copyEntryToToday({ entry });
 
     expect(app.logic.state.runningAction).toEqual({
       kind: "copy",
@@ -149,7 +146,7 @@ describe("EntryActionsLogic pending row tests", () => {
     });
     const entry = await seedSavedEntry(app, id);
 
-    const trackP = app.logic.trackSaved({ saved: entry, today: todayKey(app) });
+    const trackP = app.logic.trackSaved({ saved: entry });
 
     expect(app.logic.state.runningAction).toEqual({
       kind: "track",

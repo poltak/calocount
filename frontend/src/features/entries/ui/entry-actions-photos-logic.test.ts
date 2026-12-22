@@ -87,7 +87,7 @@ describe("EntryActionsLogic photo tests", () => {
     const app = await setupTest();
     const { id, view } = await seedPhotoSoup(app);
 
-    await app.logic.copyEntryToToday({ entry: view, today: todayKey(app) });
+    await app.logic.copyEntryToToday({ entry: view });
     await app.logic.duplicateEntry({ entry: view });
     const rows = await readMeals(app);
     const original = rows.find((row) => row.id === id);

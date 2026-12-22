@@ -8,6 +8,7 @@ import type { EntryEvent } from "../types.js";
 import type { SavedEntry } from "../utils/api-types.js";
 import { EntryActionsLogic } from "./entry-actions-logic.js";
 import {
+  DAY_MS,
   HOUR_MS,
   dateAgo,
   readEntryView,
@@ -135,7 +136,7 @@ describe("EntryActionsLogic entry tests", () => {
       .execute();
     const heard = hearEvents(app.logic);
 
-    await app.logic.copyEntryToToday({ entry: view, today: todayKey(app) });
+    await app.logic.copyEntryToToday({ entry: view });
 
     expect(heard).toEqual([
       { type: "entriesChanged", message: "Copied “Yesterday soup” to today." },
@@ -161,6 +162,29 @@ describe("EntryActionsLogic entry tests", () => {
     expect(items.map((item) => item.mealId).toSorted()).toEqual(
       meals.map((meal) => meal.id).toSorted(),
     );
+  });
+
+  it("should copy and track to the new day after midnight, before the dashboard reads again", async () => {
+    const app = await setupTest();
+    const { id, view } = await seedYesterdaySoup(app);
+    await app.logic.saveForLater({ entry: view });
+    const [saved] = await readSavedEntries(app);
+    const oldToday = todayKey(app);
+    app.frontend.services.clock.advance(DAY_MS);
+    app.backend.services.clock.advance(DAY_MS);
+    const newToday = todayKey(app);
+    expect(newToday).not.toEqual(oldToday);
+
+    await app.logic.copyEntryToToday({ entry: view });
+    await app.logic.trackSaved({ saved: saved as SavedEntry });
+
+    expect(app.logic.state.actState).toEqual("success");
+    const added = (await readMeals(app)).filter((meal) => meal.id !== id);
+    expect(
+      added.map(({ consumedAt }) =>
+        new Date(consumedAt).toISOString().slice(0, 10),
+      ),
+    ).toEqual([newToday, newToday]);
   });
 
   it("should duplicate an entry at its own time", async () => {
@@ -312,10 +336,7 @@ describe("EntryActionsLogic saved entry tests", () => {
     const [saved] = await readSavedEntries(app);
     const heard = hearEvents(app.logic);
 
-    await app.logic.trackSaved({
-      saved: saved as SavedEntry,
-      today: todayKey(app),
-    });
+    await app.logic.trackSaved({ saved: saved as SavedEntry });
 
     expect(heard).toEqual([
       {
@@ -341,10 +362,7 @@ describe("EntryActionsLogic saved entry tests", () => {
     const [saved] = await readSavedEntries(app);
     await app.logic.removeSaved({ saved: saved as SavedEntry });
 
-    await app.logic.trackSaved({
-      saved: saved as SavedEntry,
-      today: todayKey(app),
-    });
+    await app.logic.trackSaved({ saved: saved as SavedEntry });
 
     expect(app.logic.state.actError).toEqual("Saved entry not found.");
     expect(await readMeals(app)).toHaveLength(1);

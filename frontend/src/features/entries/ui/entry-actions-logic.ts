@@ -1,8 +1,5 @@
 import { Logic, type TaskState } from "@app/common/features/core/logic/logic";
-import {
-  zonedCalendar,
-  zonedTimestamp,
-} from "@app/common/features/core/utils/logical-date";
+import { zonedCalendar } from "@app/common/features/core/utils/logical-date";
 import { entryKind } from "@app/common/features/entries/utils/entry-kind";
 import {
   requireApiSuccess,
@@ -88,17 +85,10 @@ export class EntryActionsLogic extends Logic<
   }
 
   /** Copy an entry from an older day to today, at the time of day on this device. */
-  async copyEntryToToday({
-    entry,
-    today,
-  }: {
-    entry: EntryView;
-    today: string;
-  }): Promise<void> {
+  async copyEntryToToday({ entry }: { entry: EntryView }): Promise<void> {
     await this.copy({
       entry,
-      consumedAt: this.timeOnDay({ date: today }),
-      date: today,
+      ...this.now(),
       kind: "copy",
       message: `Copied “${entry.name}” to today.`,
     });
@@ -151,21 +141,15 @@ export class EntryActionsLogic extends Logic<
   }
 
   /** Log a saved entry for today, at the time of day on this device. */
-  async trackSaved({
-    saved,
-    today,
-  }: {
-    saved: SavedEntry;
-    today: string;
-  }): Promise<void> {
-    const consumedAt = this.timeOnDay({ date: today });
+  async trackSaved({ saved }: { saved: SavedEntry }): Promise<void> {
+    const { consumedAt, date } = this.now();
     const itemNames = saved.items.map((item) => item.name).filter(Boolean);
     const name = itemNames[0] || saved.caption || "Saved entry";
     const { clock } = this.deps.services;
     await this.act({
       running: { kind: "track", entryId: saved.id },
       pending: pendingEntry({
-        date: today,
+        date,
         pending: "copying",
         entry: {
           consumedAt,
@@ -197,7 +181,7 @@ export class EntryActionsLogic extends Logic<
         return {
           type: "entriesChanged",
           message: `Tracked “${name}”.`,
-          date: today,
+          date,
         };
       },
     });
@@ -242,14 +226,14 @@ export class EntryActionsLogic extends Logic<
     });
   }
 
-  /** The moment on `date` that has the time of day of this device now. */
-  private timeOnDay({ date }: { date: string }): number {
+  /** Today comes from the clock, because the dashboard can still show yesterday as today after midnight. */
+  private now(): { consumedAt: number; date: string } {
     const { clock } = this.deps.services;
-    const now = clock.now();
-    const timeZone = clock.timeZone();
-    return (
-      zonedTimestamp({ date, time: clockTime(now, timeZone), timeZone }) ?? now
-    );
+    const consumedAt = clock.now();
+    return {
+      consumedAt,
+      date: zonedCalendar(clock.timeZone()).dateKey(consumedAt),
+    };
   }
 
   /**

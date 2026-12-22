@@ -104,9 +104,7 @@ export function SavedEntriesPanel() {
                     type="button"
                     disabled={busy || dashboard.logic.todaySkipped}
                     aria-busy={tracking}
-                    onClick={() =>
-                      today && void actions.logic.trackSaved({ saved, today })
-                    }
+                    onClick={() => void actions.logic.trackSaved({ saved })}
                   >
                     {tracking ? "Tracking…" : "Track now"}
                   </button>
