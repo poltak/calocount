@@ -19,3 +19,8 @@
   background: var(--surface);
   color: var(--foreground);
 }
+
+.profile-switch-link[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.55;
+}

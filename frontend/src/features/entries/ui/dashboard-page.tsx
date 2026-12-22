@@ -120,8 +120,11 @@ interface OwnerDashboardProps {
   settingsEvents: SettingsEvents;
   weightEvents: WeightEvents;
   weightBusy: boolean;
-  /** The switch between the logs. It shows when the owner keeps a partner log. */
-  renderProfileSwitch: (props: { partnerProfileEnabled: boolean }) => ReactNode;
+  /** The switch between the logs. It shows when the owner keeps a partner log, and it waits while a change runs. */
+  renderProfileSwitch: (props: {
+    partnerProfileEnabled: boolean;
+    busy: boolean;
+  }) => ReactNode;
 }
 
 type DashboardPageProps = DashboardSlots &
@@ -205,6 +208,7 @@ function DashboardView(props: DashboardPageProps) {
           actions={owner.topbarActions}
           profileSwitch={owner.renderProfileSwitch({
             partnerProfileEnabled: state.partnerProfileEnabled,
+            busy,
           })}
         />
       ) : (

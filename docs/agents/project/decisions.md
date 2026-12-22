@@ -280,3 +280,9 @@ and the list of skipped dates.
   old error does not hide a new result. An error stays until the owner closes
   it, tries again or cancels the form. A message that belongs to one field or
   one form stays in that form.
+- **The Owner and Partner links wait while a change runs.** Each request takes
+  the abort signal of its Logic, as the template's
+  [code architecture](../code-architecture.md) asks, so a page that closes
+  cancels its change without a message. The links hold the owner on the page
+  until the change ends. The Back button of the browser and a closed tab
+  still cancel it.

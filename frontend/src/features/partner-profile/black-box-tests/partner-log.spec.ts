@@ -30,4 +30,30 @@ test.describe("partner log", () => {
     await expect(today.entry("Owner breakfast")).toBeVisible();
     await expect(today.entry("Partner lunch")).toBeHidden();
   });
+
+  test("should keep the owner on the page until a change is saved", async ({
+    page,
+    holdRequests,
+  }) => {
+    const today = new TodayPageObject(page);
+    const settings = new SettingsPageObject(page);
+    const profiles = new ProfileSwitchPageObject(page);
+    await today.goto();
+    await today.addEntry({ name: "Owner breakfast", calories: 320 });
+    await settings.open();
+    await settings.field("Keep a second log for a partner").check();
+    await settings.save();
+    await expect(profiles.partnerLink).toBeEnabled();
+
+    const changes = await holdRequests({ page, kind: "changes" });
+    await today.entryButton("Owner breakfast", "Duplicate").click();
+    await changes.reached;
+
+    await expect(profiles.partnerLink).toBeDisabled();
+    await profiles.partnerLink.press("Enter");
+    await changes.release();
+    await expect(today.entry("Owner breakfast")).toHaveCount(2);
+    await profiles.openPartner();
+    await expect(today.entry("Owner breakfast")).toBeHidden();
+  });
 });
