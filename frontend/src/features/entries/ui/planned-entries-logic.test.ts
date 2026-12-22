@@ -124,11 +124,13 @@ describe("PlannedEntriesLogic", () => {
     await older.reached;
     expect(app.logic.state.loadState).toBe("running");
     expect(app.logic.state.plans).toEqual([]);
+    expect(app.logic.state.plansLoaded).toBe(false);
 
     await app.logic.load({ date: tomorrow });
     await loadToday;
 
     expect(app.logic.state.loadState).toBe("success");
+    expect(app.logic.state.plansLoaded).toBe(true);
     expect(app.logic.state.loadError).toBeNull();
     expect(app.logic.state.plans).toMatchObject([{ date: tomorrow }]);
   });

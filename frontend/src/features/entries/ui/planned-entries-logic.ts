@@ -40,6 +40,8 @@ interface PlannedEntriesState {
   plans: Plan[];
   loadState: TaskState;
   loadError: string | null;
+  /** True when `plans` belongs to `date`. A later read of the same day keeps it true. */
+  plansLoaded: boolean;
   actState: TaskState;
   actError: string | null;
   consumeState: TaskState;
@@ -77,6 +79,7 @@ export class PlannedEntriesLogic extends Logic<
         plans: [],
         loadState: "pristine",
         loadError: null,
+        plansLoaded: false,
         actState: "pristine",
         actError: null,
         consumeState: "pristine",
@@ -157,7 +160,7 @@ export class PlannedEntriesLogic extends Logic<
   async load({ date }: { date: string }): Promise<void> {
     if (date !== this.state.date) {
       this.cancelConsume();
-      this.setState({ date, plans: [], notice: null });
+      this.setState({ date, plans: [], plansLoaded: false, notice: null });
     }
     // `executeTask` ignores a call while the task runs, and the plans of a new day must load then.
     await this.reads.run(async (signal) => {
@@ -173,7 +176,7 @@ export class PlannedEntriesLogic extends Logic<
         }
         const { plans } = await response.json();
         if (!signal.aborted) {
-          this.setState({ plans, loadState: "success" });
+          this.setState({ plans, plansLoaded: true, loadState: "success" });
         }
       } catch (error) {
         if (!signal.aborted) {

@@ -32,7 +32,13 @@ export function PlannedEntriesPanel() {
       {blocked !== null && state.plans.length > 0 && (
         <p className="planned-hint">{blocked}</p>
       )}
-      {state.plans.length === 0 ? (
+      {!state.plansLoaded ? (
+        state.loadError === null && (
+          <div className="planned-empty">
+            <strong>Loading the plans…</strong>
+          </div>
+        )
+      ) : state.plans.length === 0 ? (
         <div className="planned-empty">
           <strong>Nothing planned for this day.</strong>
           <span>

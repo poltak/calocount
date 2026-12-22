@@ -44,7 +44,9 @@ export function DateStrip() {
         </output>
         {selected === state.today && <span className="today-chip">Today</span>}
         {selected === tomorrow && (
-          <span className="today-chip planning-chip">Tomorrow · planning</span>
+          <span className="today-chip planning-chip">
+            Tomorrow<span className="planning-word"> · planning</span>
+          </span>
         )}
         {loggingStreak >= 2 && (
           <span className="streak-chip">

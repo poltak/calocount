@@ -183,6 +183,10 @@ label.saved-entry-pick {
   }
 }
 @media (max-width: 620px) {
+  /* The short chip stays on the row of the date, so the day arrows below keep their place. */
+  .planning-word {
+    display: none;
+  }
   .planned-panel {
     padding: 12px;
   }

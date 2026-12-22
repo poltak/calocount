@@ -60,14 +60,25 @@ test("messages", async ({ page }) => {
     {
       ...OWNER,
       state: "message-result",
+      // The steps run four times on the same data, so they must not add a second row with the name of a button.
+      steps: [
+        { role: "button", name: "Plan Oat bowl again", action: "click" },
+        { name: "Planned a copy for today.", action: "waitFor" },
+      ],
+    },
+  ]);
+});
+
+test("a day that fails", async ({ page }) => {
+  await seedTwoDays(page);
+  await captureScreens(page, [
+    {
+      ...OWNER,
+      state: "day-unavailable",
+      offlineBeforeSteps: true,
       steps: [
         PREVIOUS_DAY,
-        {
-          role: "button",
-          name: "Copy Yesterday soup to today",
-          action: "click",
-        },
-        { name: "Copied “Yesterday soup” to today.", action: "waitFor" },
+        { name: "This day could not be loaded", action: "waitFor" },
       ],
     },
   ]);

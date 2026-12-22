@@ -83,6 +83,20 @@ test.describe("the date strip", () => {
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
     }
   });
+
+  test("should keep the day arrows in place between tomorrow and today on a phone", async ({
+    page,
+  }) => {
+    const today = new TodayPageObject(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await today.goto();
+    const arrow = await today.previousDayButton.boundingBox();
+
+    await today.goToNextDay();
+
+    await expect(today.dayHeadingOf(daysAgo(-1))).toBeVisible();
+    expect(await today.previousDayButton.boundingBox()).toEqual(arrow);
+  });
 });
 
 test.describe("the logging streak", () => {
