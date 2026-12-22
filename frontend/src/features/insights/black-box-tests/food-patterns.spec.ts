@@ -46,6 +46,8 @@ test.describe("food pattern insights", () => {
   test("should compare the last two weeks, and list the days that matched the current targets", async ({
     page,
   }) => {
+    // Each day is logged through the form, which takes near 30 s on a CI runner.
+    test.slow();
     const today = new TodayPageObject(page);
     const insights = new InsightsPageObject(page);
     const settings = new SettingsPageObject(page);

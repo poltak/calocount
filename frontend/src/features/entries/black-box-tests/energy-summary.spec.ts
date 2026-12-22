@@ -38,6 +38,8 @@ test.describe("the last 4 weeks panel", () => {
   test("should show the fat share, the saturated fat days and the fiber of the logged days", async ({
     page,
   }) => {
+    // Each day is logged through the form, which takes near 30 s on a CI runner.
+    test.slow();
     const today = new TodayPageObject(page);
     const panels = new DashboardPanelsPageObject(page);
     await today.goto();
