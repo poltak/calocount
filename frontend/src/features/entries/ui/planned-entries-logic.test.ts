@@ -112,6 +112,45 @@ describe("PlannedEntriesLogic", () => {
     });
   });
 
+  it("loads the plans of a new day while the read of the day before runs", async () => {
+    const app = await setupTest();
+    const today = todayKey(app);
+    const tomorrow = shiftDateKey(today, 1);
+    await app.logic.load({ date: tomorrow });
+    await app.logic.planNew({ entry: { items: [soup] } });
+
+    const older = app.transport.holdNextRequest();
+    const loadToday = app.logic.load({ date: today });
+    await older.reached;
+    expect(app.logic.state.loadState).toBe("running");
+    expect(app.logic.state.plans).toEqual([]);
+
+    await app.logic.load({ date: tomorrow });
+    await loadToday;
+
+    expect(app.logic.state.loadState).toBe("success");
+    expect(app.logic.state.loadError).toBeNull();
+    expect(app.logic.state.plans).toMatchObject([{ date: tomorrow }]);
+  });
+
+  it("says that the plans cannot be read, and reads them again on request", async () => {
+    const app = await setupTest();
+    const date = todayKey(app);
+    app.transport.goOffline();
+
+    await app.logic.load({ date });
+
+    expect(app.logic.state.loadState).toBe("error");
+    expect(app.logic.state.loadError).toBe(
+      "No connection. Check your internet connection and try again.",
+    );
+
+    app.transport.goOnline();
+    await app.logic.load({ date });
+    expect(app.logic.state.loadState).toBe("success");
+    expect(app.logic.state.loadError).toBeNull();
+  });
+
   it("toggles the totals with plans and keeps the choice when the day changes", async () => {
     const app = await setupTest();
     const date = todayKey(app);

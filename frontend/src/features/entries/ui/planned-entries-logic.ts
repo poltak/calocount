@@ -15,6 +15,8 @@ import {
   type ApiResponseBody,
   type BackendApi,
 } from "../../api/client/api-client.js";
+import { failureMessage } from "../../core/logic/failure-message.js";
+import { LatestRequest } from "../../core/logic/latest-request.js";
 import type { FrontendLogicProps } from "../../core/logic/types.js";
 import { clockTime } from "../../core/utils/dashboard-format.js";
 import type { EntryEvent } from "../types.js";
@@ -63,7 +65,7 @@ export class PlannedEntriesLogic extends Logic<
   PlannedEntriesState,
   EntryEvent
 > {
-  private loadVersion = 0;
+  private readonly reads = new LatestRequest(this.signal);
 
   constructor(deps: PlannedEntriesProps) {
     super({
@@ -149,26 +151,30 @@ export class PlannedEntriesLogic extends Logic<
       this.cancelConsume();
       this.setState({ date, plans: [], notice: null });
     }
-    this.loadVersion += 1;
-    await this.executeTask("load", async () => {
-      let version: number;
-      do {
-        version = this.loadVersion;
+    // `executeTask` ignores a call while the task runs, and the plans of a new day must load then.
+    await this.reads.run(async (signal) => {
+      this.setState({ loadState: "running", loadError: null });
+      try {
         const response = await this.deps.api["planned-entries"].$get(
-          { query: { date: this.state.date } },
-          { init: { signal: this.signal } },
+          { query: { date } },
+          { init: { signal } },
         );
-        if (version !== this.loadVersion) {
-          continue;
-        }
+        await requireApiSuccess(response);
         if (response.status !== 200) {
-          return requireApiSuccess(response);
+          throw new Error("Unexpected plans response");
         }
         const { plans } = await response.json();
-        if (version === this.loadVersion) {
-          this.setState({ plans });
+        if (!signal.aborted) {
+          this.setState({ plans, loadState: "success" });
         }
-      } while (version !== this.loadVersion && !this.signal.aborted);
+      } catch (error) {
+        if (!signal.aborted) {
+          this.setState({
+            loadState: "error",
+            loadError: failureMessage(error),
+          });
+        }
+      }
     });
   }
 
