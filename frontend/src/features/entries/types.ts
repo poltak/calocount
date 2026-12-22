@@ -21,7 +21,7 @@ export interface WeightSlotProps {
   selectedDate: string | null;
   /** The weight of the day in view. */
   weight: { weightKg: number; recordedAt: number } | null;
-  /** True while a change or a read runs. */
+  /** True while a change runs. */
   busy: boolean;
   /** The days of the weight trend, oldest first: the last 7 or 30 days, or every day from the first weight. */
   trendDates: string[];
@@ -49,7 +49,7 @@ export interface CalendarSlotProps {
   selectedDate: string;
   /** Changes when entries can be different, so the calendar reads its month again. */
   reloadKey: number;
-  /** True while a change or a read runs. */
+  /** True while a change runs. */
   disabled: boolean;
   onSelectDate: (date: string) => void;
   onClose: () => void;

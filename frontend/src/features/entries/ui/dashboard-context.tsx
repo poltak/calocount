@@ -29,7 +29,11 @@ interface DashboardContextValue {
   };
   /** The cheat day of the day in view. Only the owner's page changes it. */
   cheat: { logic: CheatDayLogic; state: CheatDayLogic["state"] };
-  /** True while a change or a read runs, so the buttons that start another wait. */
+  /**
+   * True while a change runs, so the buttons that start another wait. A read
+   * does not count: the page reads again at each return to the tab, and a
+   * click on a disabled button is lost.
+   */
   busy: boolean;
   audience: Audience;
 }
@@ -171,8 +175,7 @@ export function DashboardProvider({
       actions.logic.busy ||
       planned.logic.busy ||
       cheat.logic.busy ||
-      weightBusy ||
-      dashboard.state.loadDashboardState === "running",
+      weightBusy,
     audience,
   };
   return (

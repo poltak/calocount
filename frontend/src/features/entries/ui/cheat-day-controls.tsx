@@ -28,7 +28,7 @@ export function CheatDayControls() {
       <button
         className="cheat-day-button"
         type="button"
-        disabled={busy || dashboard.state.loadDayState !== "success"}
+        disabled={busy || !dashboard.state.dayLoaded}
         aria-busy={state.trackingState === "running"}
         onClick={() =>
           void logic.setSkipped({ date: selectedDate, skipped: !skipped })

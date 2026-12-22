@@ -48,6 +48,14 @@ type DashboardProps = FrontendLogicProps<
   weightEvents: readonly WeightEvents[];
 };
 
+/** What the state says about a day in view that is not read yet. */
+const UNREAD_DAY = {
+  dayLoaded: false,
+  calorieGoal: null,
+  skipped: false,
+  proteinGoal: null,
+} satisfies Partial<DashboardState>;
+
 /** The dashboard: the day in view, its entries, the recent days, and, for the owner, the saved entries. */
 export class DashboardLogic extends Logic<
   DashboardProps,
@@ -69,6 +77,7 @@ export class DashboardLogic extends Logic<
         loadDayState: "pristine",
         loadDayError: null,
         loadingDate: null,
+        ...UNREAD_DAY,
         loadSavedEntriesError: null,
         weightFormRequest: 0,
         publicViewOff: false,
@@ -97,9 +106,6 @@ export class DashboardLogic extends Logic<
         calendarMonth: null,
         reloadKey: 0,
         weight: null,
-        proteinGoal: null,
-        calorieGoal: null,
-        skipped: false,
         averageCalories: 0,
         skippedDates: [],
         partnerProfileEnabled: false,
@@ -197,9 +203,7 @@ export class DashboardLogic extends Logic<
     this.setState({
       selectedDate: date,
       loadingDate: date,
-      calorieGoal: null,
-      skipped: false,
-      proteinGoal: null,
+      ...UNREAD_DAY,
       statusMessage: null,
     });
     await this.loadDay();
@@ -379,9 +383,7 @@ export class DashboardLogic extends Logic<
       ...(moves
         ? {
             selectedDate: event.date ?? selectedDate,
-            calorieGoal: null,
-            skipped: false,
-            proteinGoal: null,
+            ...UNREAD_DAY,
             entries: [],
             weight: null,
           }
@@ -456,12 +458,7 @@ export class DashboardLogic extends Logic<
       reloadKey: this.state.reloadKey + 1,
       savedEntries: saved.entries ?? this.state.savedEntries,
       loadSavedEntriesError: saved.error,
-      ...(!keepsSelection &&
-        selectedDate !== summary.date && {
-          calorieGoal: null,
-          skipped: false,
-          proteinGoal: null,
-        }),
+      ...(!keepsSelection && selectedDate !== summary.date && UNREAD_DAY),
       selectedDate: keepsSelection ? selectedDate : summary.date,
     });
     await this.loadDay();
@@ -529,6 +526,7 @@ export class DashboardLogic extends Logic<
           proteinGoal: day.proteinGoal,
           calorieGoal: day.calorieGoal,
           skipped: day.skipped === true,
+          dayLoaded: true,
           loadDayState: "success",
           loadingDate: null,
         });

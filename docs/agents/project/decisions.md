@@ -260,3 +260,13 @@ The food averages, trends and cheat day count omit the date. A skipped
 date neither adds to a logging streak nor ends it. Weight records remain
 independent of food tracking. The JSON export includes the saved meals
 and the list of skipped dates.
+
+## Changes, reads and messages on the dashboard
+
+- **A button waits for a change, not for a read.** The page reads again when
+  it gets the focus, so the first click after a return to the tab comes during
+  a read. A disabled button drops that click. A change during a read is safe:
+  it starts a new read, which replaces the older one. A caller whose read was
+  replaced waits for the new one (`LatestRequest.run`).
+- **A form stays open until the dashboard has read the change.** A form that
+  closes before that shows the old values, and a saved change looks lost.

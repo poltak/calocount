@@ -47,6 +47,12 @@ condition by real means, and to record the control. Calocount's fixture in
   a second browser context with the session of `page` and the given
   timezone, and closes it after the test.
 
+- `holdRequests({ page, kind })`: the owner has a slow connection. The local
+  Worker answers in a few milliseconds, so no step of a person fits between a
+  request and its response. The control holds the `reads` or the `changes`
+  that `page` sends to the API until the test calls `release()`. The requests
+  and the responses stay the real ones.
+
 The fixture sets the browser and the local test Worker to `TEST_TIME`.
 Import that value from the test fixture for checks that depend on today.
 All pages in one test report uncaught errors to the same list. A reset

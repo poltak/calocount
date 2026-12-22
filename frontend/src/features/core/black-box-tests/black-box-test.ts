@@ -10,6 +10,7 @@ import {
   type BrowserContext,
   type CDPSession,
   type Page,
+  type Route,
 } from "@playwright/test";
 import { test as base } from "../tests/browser/worker-origin.js";
 import { PasskeySignInPageObject } from "../../auth/black-box-tests/passkey-sign-in-page-object.js";
@@ -68,6 +69,17 @@ interface BlackBoxFixtures {
    * test.
    */
   pageInTimeZone: (input: { page: Page; timezoneId: string }) => Promise<Page>;
+  /**
+   * The connection of the owner is slow. The local Worker answers in a few
+   * milliseconds, so no step of a person fits between a request and its
+   * response. This control holds the reads or the changes that `page` sends to
+   * the API. `reached` resolves when the first one waits, and `release()` lets
+   * them all go.
+   */
+  holdRequests: (input: {
+    page: Page;
+    kind: "reads" | "changes";
+  }) => Promise<{ reached: Promise<void>; release: () => Promise<void> }>;
 }
 
 /**
@@ -152,6 +164,34 @@ export const test = base.extend<BlackBoxOptions & BlackBoxFixtures>({
       await page.evaluate(() => {
         globalThis.document.dispatchEvent(new Event("visibilitychange"));
       });
+    });
+  },
+  holdRequests: async ({}, provide) => {
+    await provide(async ({ page, kind }) => {
+      let reach!: () => void;
+      const reached = new Promise<void>((resolve) => {
+        reach = resolve;
+      });
+      let open!: () => void;
+      const released = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      const hold = async (route: Route) => {
+        const isRead = route.request().method() === "GET";
+        if (isRead === (kind === "reads")) {
+          reach();
+          await released;
+        }
+        await route.fallback();
+      };
+      await page.route("**/api/**", hold);
+      return {
+        reached,
+        release: async () => {
+          open();
+          await page.unroute("**/api/**", hold);
+        },
+      };
     });
   },
   recordEarlierWeight: async ({ page }, provide) => {

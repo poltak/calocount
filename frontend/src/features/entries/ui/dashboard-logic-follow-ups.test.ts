@@ -95,6 +95,29 @@ describe("DashboardLogic day change tests", () => {
   });
 });
 
+describe("DashboardLogic loaded day tests", () => {
+  it("should know the day while it reads the same day again, and not while it reads a new day", async () => {
+    const app = await setupTest();
+    expect(app.logic.state.dayLoaded).toEqual(true);
+
+    const again = app.transport.holdNextRequest();
+    const reload = app.logic.loadDashboard();
+    await again.reached;
+    expect(app.logic.state.dayLoaded).toEqual(true);
+    again.release();
+    await reload;
+
+    const next = app.transport.holdNextRequest();
+    const select = app.logic.selectDate({ date: dateAgo(app, 1) });
+    await next.reached;
+    expect(app.logic.state.dayLoaded).toEqual(false);
+    next.release();
+    await select;
+
+    expect(app.logic.state.dayLoaded).toEqual(true);
+  });
+});
+
 describe("DashboardLogic weight form request tests", () => {
   it("should count each request to open the weight form", async () => {
     const { logic } = await setupTest();
