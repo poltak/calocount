@@ -28,4 +28,23 @@ describe("LatestRequest", () => {
     expect(signal.aborted).toBe(true);
     expect(requests.start().aborted).toBe(true);
   });
+
+  it("finishes a replaced read with the newest one", async () => {
+    const requests = new LatestRequest(new AbortController().signal);
+    let result = "none";
+    let finishNewest!: () => void;
+    const newestResponse = new Promise<void>((resolve) => {
+      finishNewest = resolve;
+    });
+
+    const replaced = requests.run(async () => {}).then(() => result);
+    const newest = requests.run(async () => {
+      await newestResponse;
+      result = "newest";
+    });
+    finishNewest();
+
+    expect(await replaced).toBe("newest");
+    await newest;
+  });
 });

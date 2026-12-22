@@ -378,6 +378,26 @@ describe("DashboardLogic day tests", () => {
     ]);
   });
 
+  it("should finish a replaced read with the newer one, as when the window gets the focus after a change", async () => {
+    const { events, frontend, logic, transport } = await setupTest();
+    await seedEntry({ frontend }, { name: "Apple" });
+    const replaced = transport.holdNextRequest();
+    const shownAfterChange = events
+      .emit({ type: "entriesChanged", message: "Entry added." })
+      .then(() => logic.state.entries.map(({ name }) => name));
+    await replaced.reached;
+    expect(logic.state.loadDashboardState).toEqual("running");
+
+    const newest = transport.holdNextRequest();
+    frontend.services.windowFocus.focus();
+    await newest.reached;
+    expect(logic.state.entries).toEqual([]);
+    newest.release();
+
+    expect(await shownAfterChange).toEqual(["Apple"]);
+    expect(logic.state.loadDashboardState).toEqual("success");
+  });
+
   it("should say that a day cannot be read, and keep the day in view", async () => {
     const { logic, transport, ...app } = await setupTest();
 

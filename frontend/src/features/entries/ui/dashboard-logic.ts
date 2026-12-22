@@ -150,33 +150,37 @@ export class DashboardLogic extends Logic<
   }
 
   /** Read the recent days, the goals, the saved entries, and the entries of the day in view. */
-  async loadDashboard(): Promise<void> {
-    const signal = this.dashboardReads.start();
-    this.setState({ loadDashboardState: "running", loadDashboardError: null });
-    try {
-      await this.readDashboard({ signal });
-      if (!signal.aborted) {
-        this.setState({ loaded: true, loadDashboardState: "success" });
-      }
-    } catch (error) {
-      // A newer read replaced this one, or the page closed.
-      if (!signal.aborted) {
-        if (
-          error instanceof ApiRequestError &&
-          error.code === "public_view_off"
-        ) {
-          this.setState({
-            publicViewOff: true,
-            loadDashboardState: "success",
-          });
-          return;
+  loadDashboard(): Promise<void> {
+    return this.dashboardReads.run(async (signal) => {
+      this.setState({
+        loadDashboardState: "running",
+        loadDashboardError: null,
+      });
+      try {
+        await this.readDashboard({ signal });
+        if (!signal.aborted) {
+          this.setState({ loaded: true, loadDashboardState: "success" });
         }
-        this.setState({
-          loadDashboardState: "error",
-          loadDashboardError: failureMessage(error),
-        });
+      } catch (error) {
+        // A newer read replaced this one, or the page closed.
+        if (!signal.aborted) {
+          if (
+            error instanceof ApiRequestError &&
+            error.code === "public_view_off"
+          ) {
+            this.setState({
+              publicViewOff: true,
+              loadDashboardState: "success",
+            });
+            return;
+          }
+          this.setState({
+            loadDashboardState: "error",
+            loadDashboardError: failureMessage(error),
+          });
+        }
       }
-    }
+    });
   }
 
   async selectDate({ date }: { date: string }): Promise<void> {
@@ -498,46 +502,47 @@ export class DashboardLogic extends Logic<
     if (!date) {
       return;
     }
-    const signal = this.dayReads.start();
-    this.setState({ loadDayState: "running", loadDayError: null });
-    try {
-      const response = await this.reads.day(
-        {
-          param: { date: encodeApiParam(date) },
-          query: { timezone: this.deps.services.clock.timeZone() },
-        },
-        { init: { signal } },
-      );
-      await requireApiSuccess(response);
-      if (response.status !== 200) {
-        throw new Error("Unexpected day response");
-      }
-      const day = await response.json();
-      if (signal.aborted) {
-        return;
-      }
-      this.shownDate = date;
-      this.setState({
-        entries: day.meals.map((entry) =>
-          entryViewOf({ entry, timeZone: day.timezone }),
-        ),
-        weight: day.weight,
-        proteinGoal: day.proteinGoal,
-        calorieGoal: day.calorieGoal,
-        skipped: day.skipped === true,
-        loadDayState: "success",
-        loadingDate: null,
-      });
-    } catch (error) {
-      if (!signal.aborted) {
+    await this.dayReads.run(async (signal) => {
+      this.setState({ loadDayState: "running", loadDayError: null });
+      try {
+        const response = await this.reads.day(
+          {
+            param: { date: encodeApiParam(date) },
+            query: { timezone: this.deps.services.clock.timeZone() },
+          },
+          { init: { signal } },
+        );
+        await requireApiSuccess(response);
+        if (response.status !== 200) {
+          throw new Error("Unexpected day response");
+        }
+        const day = await response.json();
+        if (signal.aborted) {
+          return;
+        }
+        this.shownDate = date;
         this.setState({
-          loadDayState: "error",
-          loadDayError: failureMessage(error),
+          entries: day.meals.map((entry) =>
+            entryViewOf({ entry, timeZone: day.timezone }),
+          ),
+          weight: day.weight,
+          proteinGoal: day.proteinGoal,
+          calorieGoal: day.calorieGoal,
+          skipped: day.skipped === true,
+          loadDayState: "success",
           loadingDate: null,
-          // Rows of another day must not stay under this day.
-          ...(this.shownDate === date ? {} : { entries: [], weight: null }),
         });
+      } catch (error) {
+        if (!signal.aborted) {
+          this.setState({
+            loadDayState: "error",
+            loadDayError: failureMessage(error),
+            loadingDate: null,
+            // Rows of another day must not stay under this day.
+            ...(this.shownDate === date ? {} : { entries: [], weight: null }),
+          });
+        }
       }
-    }
+    });
   }
 }

@@ -5,6 +5,7 @@
  */
 export class LatestRequest {
   private controller: AbortController | undefined;
+  private newest: Promise<void> | undefined;
 
   constructor(private readonly ownerSignal: AbortSignal) {}
 
@@ -13,6 +14,20 @@ export class LatestRequest {
     const controller = new AbortController();
     this.controller = controller;
     return AbortSignal.any([this.ownerSignal, controller.signal]);
+  }
+
+  /**
+   * Run `read` as the newest request. A caller whose read was replaced waits
+   * for the read that replaced it. A cancelled read has no result, so its
+   * caller would continue with old data.
+   */
+  async run(read: (signal: AbortSignal) => Promise<void>): Promise<void> {
+    this.newest = read(this.start());
+    let finished: Promise<void> | undefined;
+    while (finished !== this.newest) {
+      finished = this.newest;
+      await finished;
+    }
   }
 
   cancel(): void {
