@@ -132,24 +132,20 @@
   color: var(--muted-strong);
   font-size: 12px;
 }
-.saved-entry-row {
-  flex-wrap: wrap;
+/* The panel is narrow on a wide screen too, so the values always have their own line. */
+.saved-entry-row .meal-macros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 .saved-entry-pick {
   display: flex;
-  flex: 1 1 200px;
   align-items: center;
   gap: 10px;
-  min-width: 0;
   min-height: 30px;
 }
 label.saved-entry-pick {
   cursor: pointer;
-}
-.saved-entry-pick > div {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
 }
 .saved-entry-check {
   flex: 0 0 auto;
@@ -198,12 +194,6 @@ label.saved-entry-pick {
   }
   .planned-row-main {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .saved-entry-row {
-    flex-wrap: nowrap;
-  }
-  .saved-entry-pick {
-    flex: 0 0 auto;
   }
   .date-pill-plan {
     display: none;

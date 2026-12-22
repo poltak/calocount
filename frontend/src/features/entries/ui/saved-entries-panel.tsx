@@ -1,5 +1,5 @@
-import { formatKcal, formatNumber } from "../../core/utils/dashboard-format.js";
 import { useDashboard } from "./dashboard-context.js";
+import { EntryMacros } from "./entry-macros.js";
 
 /** The entries that the owner keeps to log again. */
 export function SavedEntriesPanel() {
@@ -64,14 +64,6 @@ export function SavedEntriesPanel() {
               runningAction?.kind === "remove" &&
               runningAction.entryId === saved.id;
             const name = saved.items[0]?.name || saved.caption || "Saved entry";
-            const text = (
-              <div>
-                <strong>{name}</strong>
-                <span>
-                  {`${formatKcal(saved.totalCalories)} kcal · ${formatNumber(saved.totalProteinG)}g protein`}
-                </span>
-              </div>
-            );
             const planning =
               planned.state.runningAction?.kind === "plan" &&
               planned.state.runningAction.sourceId === saved.id;
@@ -93,11 +85,19 @@ export function SavedEntriesPanel() {
                         planned.logic.toggleSaved({ id: saved.id })
                       }
                     />
-                    {text}
+                    <strong>{name}</strong>
                   </label>
                 ) : (
-                  <div className="saved-entry-pick">{text}</div>
+                  <div className="saved-entry-pick">
+                    <strong>{name}</strong>
+                  </div>
                 )}
+                <EntryMacros
+                  calories={saved.totalCalories}
+                  protein={saved.totalProteinG}
+                  carbs={saved.totalCarbsG}
+                  fat={saved.totalFatG}
+                />
                 <div className="saved-entry-actions">
                   <button
                     className="track-button"

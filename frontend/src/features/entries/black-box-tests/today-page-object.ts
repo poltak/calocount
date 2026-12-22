@@ -549,6 +549,11 @@ export class TodayPageObject {
     });
   }
 
+  /** The energy, protein, carbs, and fat values of the one saved entry. */
+  get savedEntryMacros(): Locator {
+    return this.savedEntriesPanel.getByLabel("Entry macros");
+  }
+
   async trackSavedEntry(): Promise<void> {
     await this.savedEntriesPanel
       .getByRole("button", { name: "Track now", exact: true })

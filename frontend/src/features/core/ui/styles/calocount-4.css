@@ -663,10 +663,6 @@
     min-height: 40px;
     padding: 5px 7px;
   }
-  .saved-entry-row {
-    align-items: stretch;
-    flex-direction: column;
-  }
   .saved-entry-actions button {
     flex: 1;
     min-height: 40px;
