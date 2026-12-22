@@ -29,6 +29,10 @@
     opacity 150ms ease,
     transform 150ms ease;
 }
+[data-slot="toast"]:focus-visible {
+  outline: 2px solid var(--orange-soft);
+  outline-offset: 2px;
+}
 [data-slot="toast"][data-starting-style],
 [data-slot="toast"][data-ending-style] {
   opacity: 0;
@@ -60,6 +64,13 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+[data-slot="toast-description"] {
+  margin: 2px 0 0;
+  color: var(--muted-strong);
+  font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }

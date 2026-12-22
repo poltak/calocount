@@ -59,7 +59,7 @@ test.describe("the owner on a slow connection", () => {
     await expect(today.entry("Yesterday soup")).toBeVisible();
   });
 
-  test("should show the result of a change next to the error of an earlier one", async ({
+  test("should name each change that failed, and show the result of a later one next to them", async ({
     page,
     context,
   }) => {
@@ -71,15 +71,28 @@ test.describe("the owner on a slow connection", () => {
     await today.editEntry("Yesterday soup");
     await context.setOffline(true);
     await today.entryButton("Yesterday soup", "Save changes").click();
-    await expect(messages.message(NO_CONNECTION)).toBeVisible();
+    await expect(messages.failure("The entry could not be saved.")).toHaveText(
+      new RegExp(NO_CONNECTION),
+    );
+    await today.entryButton("Bread", "Duplicate").click();
+    await expect(messages.failure("The change could not be made.")).toHaveText(
+      new RegExp(NO_CONNECTION),
+    );
     await context.setOffline(false);
 
     await today.duplicateEntry("Bread");
 
     await expect(messages.message("Duplicated “Bread”.")).toBeVisible();
-    await expect(messages.message(NO_CONNECTION)).toBeVisible();
+    await expect(
+      messages.failure("The change could not be made."),
+    ).toBeHidden();
+    await expect(
+      messages.failure("The entry could not be saved."),
+    ).toBeVisible();
     await today.entryButton("Yesterday soup", "Cancel").click();
-    await expect(messages.message(NO_CONNECTION)).toBeHidden();
+    await expect(
+      messages.failure("The entry could not be saved."),
+    ).toBeHidden();
   });
 
   test("should keep the day arrow in place while a day loads, so that a second tap goes one more day back", async ({

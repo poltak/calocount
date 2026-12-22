@@ -282,9 +282,11 @@ and the list of skipped dates.
   entry are up to 2,500px below the top on a phone, so the owner did not see
   why a copy failed. A line in the page also moves the buttons below it, and
   the next click misses them. Each source of an error has its own toast, so an
-  old error does not hide a new result. An error stays until the owner closes
-  it, tries again or cancels the form. A message that belongs to one field or
-  one form stays in that form.
+  old error does not hide a new result. The title names the source, because two
+  sources can fail for one reason. An error stays until the owner closes it,
+  tries again or cancels the form. The cheat day, consume, weight and settings
+  forms show their errors in the form. The add form and the entry editor show
+  theirs as a toast.
 - **The Owner and Partner links wait while a change runs.** Each request takes
   the abort signal of its Logic, as the template's
   [code architecture](../code-architecture.md) asks, so a page that closes
