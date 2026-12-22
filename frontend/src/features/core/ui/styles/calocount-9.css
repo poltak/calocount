@@ -51,6 +51,19 @@
   .date-heading:has(.streak-chip) h1 {
     flex-basis: 100%;
   }
+  /* With no streak, the one chip shares the row of the date. A long date is cut, because a wrap moves the arrows too. */
+  .date-heading:not(:has(.streak-chip)) {
+    flex-wrap: nowrap;
+  }
+  .date-heading:not(:has(.streak-chip)) h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .date-heading .today-chip {
+    flex: none;
+  }
 }
 
 .date-pill {

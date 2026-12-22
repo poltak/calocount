@@ -88,14 +88,18 @@ test.describe("the date strip", () => {
     page,
   }) => {
     const today = new TodayPageObject(page);
-    await page.setViewportSize({ width: 390, height: 844 });
     await today.goto();
-    const arrow = await today.previousDayButton.boundingBox();
+    // The width at which only the longer chip wraps depends on the font of the machine.
+    for (const width of [390, 375, 360, 345, 330, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const arrow = await today.previousDayButton.boundingBox();
 
-    await today.goToNextDay();
+      await today.goToNextDay();
 
-    await expect(today.dayHeadingOf(daysAgo(-1))).toBeVisible();
-    expect(await today.previousDayButton.boundingBox()).toEqual(arrow);
+      await expect(today.dayHeadingOf(daysAgo(-1))).toBeVisible();
+      expect(await today.previousDayButton.boundingBox()).toEqual(arrow);
+      await today.goToPreviousDay();
+    }
   });
 });
 
