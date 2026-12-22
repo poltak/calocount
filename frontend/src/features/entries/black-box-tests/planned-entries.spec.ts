@@ -11,7 +11,13 @@ test.describe("the owner plans meals", () => {
     const today = new TodayPageObject(page);
     const planned = new PlannedEntriesPageObject(page);
     await today.goto();
-    await today.addEntry({ name: "Oat bowl", calories: 300, protein: 20 });
+    await today.addEntry({
+      name: "Oat bowl",
+      calories: 300,
+      protein: 20,
+      carbs: 42.5,
+      fat: 6,
+    });
     await today.addEntry({ name: "Rice plate", calories: 100, protein: 5 });
     await today.saveEntryForLater("Oat bowl");
     await today.saveEntryForLater("Rice plate");
@@ -25,12 +31,16 @@ test.describe("the owner plans meals", () => {
     await planned.planSelectedButton(2).click();
 
     await expect(planned.plannedPanel).toContainText("Planned 2");
-    await expect(planned.plan("Oat bowl")).toContainText(
-      "300 kcal · 20 g protein",
+    await expect(planned.planMacros("Oat bowl")).toContainText(
+      "Energy300 kcal",
     );
-    await expect(planned.plan("Rice plate")).toContainText(
-      "100 kcal · 5 g protein",
+    await expect(planned.planMacros("Oat bowl")).toContainText("Protein20 g");
+    await expect(planned.planMacros("Oat bowl")).toContainText("Carbs42.5 g");
+    await expect(planned.planMacros("Oat bowl")).toContainText("Fat6 g");
+    await expect(planned.planMacros("Rice plate")).toContainText(
+      "Energy100 kcal",
     );
+    await expect(planned.planMacros("Rice plate")).toContainText("Protein5 g");
     await expect(planned.caloriesCard).toContainText("+400 planned");
     await expect(planned.planSelectedButton(2)).toBeHidden();
     await expect(today.calorieTotal(400)).toBeVisible();
@@ -76,11 +86,18 @@ test.describe("the owner plans meals", () => {
     const planned = new PlannedEntriesPageObject(page);
     await today.goto();
 
-    await planned.addToPlan({ name: "Pasta", calories: 650, protein: 25 });
+    await planned.addToPlan({
+      name: "Pasta",
+      calories: 650,
+      protein: 25,
+      carbs: 90,
+      fat: 18,
+    });
 
-    await expect(planned.plan("Pasta")).toContainText(
-      "650 kcal · 25 g protein",
-    );
+    await expect(planned.planMacros("Pasta")).toContainText("Energy650 kcal");
+    await expect(planned.planMacros("Pasta")).toContainText("Protein25 g");
+    await expect(planned.planMacros("Pasta")).toContainText("Carbs90 g");
+    await expect(planned.planMacros("Pasta")).toContainText("Fat18 g");
     await expect(today.entry("Pasta")).toHaveCount(0);
     await expect(today.calorieTotal(0)).toBeVisible();
     await expect(planned.caloriesCard).toContainText("+650 planned");

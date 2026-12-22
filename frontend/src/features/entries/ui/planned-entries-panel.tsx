@@ -1,5 +1,5 @@
-import { formatKcal, formatNumber } from "../../core/utils/dashboard-format.js";
 import { useDashboard } from "./dashboard-context.js";
+import { EntryMacros } from "./entry-macros.js";
 
 /** The meals that the owner plans for the day in view. A plan never counts as eaten. */
 export function PlannedEntriesPanel() {
@@ -63,12 +63,13 @@ export function PlannedEntriesPanel() {
                 aria-busy={deleting || moving || (open && consuming)}
               >
                 <div className="planned-row-main">
-                  <div>
-                    <strong>{name}</strong>
-                    <span>
-                      {`${formatKcal(plan.totalCalories)} kcal · ${formatNumber(plan.totalProteinG)} g protein`}
-                    </span>
-                  </div>
+                  <strong>{name}</strong>
+                  <EntryMacros
+                    calories={plan.totalCalories}
+                    protein={plan.totalProteinG}
+                    carbs={plan.totalCarbsG}
+                    fat={plan.totalFatG}
+                  />
                   <div className="planned-actions">
                     {!future && (
                       <button

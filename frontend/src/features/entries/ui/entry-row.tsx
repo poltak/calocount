@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { entryKindLabels } from "@app/common/features/entries/utils/entry-kind";
-import { formatKcal, formatNumber } from "../../core/utils/dashboard-format.js";
 import {
   pendingLabels,
   type EntryView,
@@ -8,30 +7,9 @@ import {
 } from "../utils/entry-view.js";
 import { useDashboard } from "./dashboard-context.js";
 import { EntryEditor } from "./entry-editor.js";
+import { EntryMacros } from "./entry-macros.js";
 import { EntryNutritionDetails } from "./entry-nutrition-details.js";
 import { PhotoThumbnail } from "./photo-thumbnail.js";
-
-function Stat({
-  className,
-  label,
-  value,
-  unit,
-}: {
-  className: string;
-  label: string;
-  value: number;
-  unit: string;
-}) {
-  return (
-    <div className={`meal-stat ${className}`}>
-      <span className="meal-stat-label">{label}</span>
-      <span>
-        {`${unit === "kcal" ? formatKcal(value) : formatNumber(value)} `}
-        <small>{unit}</small>
-      </span>
-    </div>
-  );
-}
 
 /** One entry of the day: its values, the nutrition details, the buttons, and its editor. */
 export function EntryRow({
@@ -108,27 +86,12 @@ export function EntryRow({
               <span>{entry.description}</span>
             )}
           </div>
-          <div className="meal-macros" aria-label="Entry macros">
-            <Stat
-              className="calories-stat"
-              label="Energy"
-              value={entry.calories}
-              unit="kcal"
-            />
-            <Stat
-              className="protein-stat"
-              label="Protein"
-              value={entry.protein}
-              unit="g"
-            />
-            <Stat
-              className="carbs-stat"
-              label="Carbs"
-              value={entry.carbs}
-              unit="g"
-            />
-            <Stat className="fat-stat" label="Fat" value={entry.fat} unit="g" />
-          </div>
+          <EntryMacros
+            calories={entry.calories}
+            protein={entry.protein}
+            carbs={entry.carbs}
+            fat={entry.fat}
+          />
         </div>
         <div className="meal-row-footer">
           <div className="meal-nutrition-details">

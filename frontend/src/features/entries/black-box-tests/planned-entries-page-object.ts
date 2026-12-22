@@ -59,6 +59,11 @@ export class PlannedEntriesPageObject {
       .filter({ has: this.page.getByText(name, { exact: true }) });
   }
 
+  /** The energy, protein, carbs, and fat values of a plan. */
+  planMacros(name: string): Locator {
+    return this.plan(name).getByLabel("Entry macros");
+  }
+
   /** The visible reason that a day takes no plans. */
   get blockedReason(): Locator {
     return this.plannedPanel.getByText(

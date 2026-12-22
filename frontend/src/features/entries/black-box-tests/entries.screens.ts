@@ -32,7 +32,14 @@ async function seedSaved(
   {
     consumedAt = TEST_TIME,
     ...item
-  }: { name: string; calories: number; proteinG: number; consumedAt?: number },
+  }: {
+    name: string;
+    calories: number;
+    proteinG: number;
+    carbsG?: number;
+    fatG?: number;
+    consumedAt?: number;
+  },
 ): Promise<string> {
   const { meal } = await seedThroughApi<{ meal: { id: string } }>(
     page,
@@ -102,6 +109,8 @@ test("dashboard with plans", async ({ page }) => {
     name: "Chicken rice bowl with a very long name that keeps going",
     calories: 650,
     proteinG: 45,
+    carbsG: 72.5,
+    fatG: 19,
   });
   const yogurt = await seedSaved(page, {
     consumedAt: TEST_TIME - 60 * 60_000,

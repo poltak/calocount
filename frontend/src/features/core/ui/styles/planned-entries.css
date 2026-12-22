@@ -55,19 +55,12 @@
 .planned-row:last-child {
   border-bottom: 0;
 }
+/* The columns of .meal-row-content without a photo, so that both lists line up. */
 .planned-row-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  min-height: 36px;
-}
-.planned-row-main > div:first-child {
   display: grid;
-  flex: 1 1 140px;
-  gap: 4px;
-  min-width: 0;
+  grid-template-columns: minmax(170px, 1fr) repeat(4, minmax(58px, 72px));
+  align-items: center;
+  gap: 8px 10px;
 }
 .planned-row-main strong {
   overflow: hidden;
@@ -77,15 +70,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.planned-row-main span {
-  color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
 .planned-actions {
   display: flex;
-  flex: 0 0 auto;
+  grid-column: 1 / -1;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 4px;
 }
@@ -204,6 +193,9 @@ label.saved-entry-pick {
   }
 }
 @media (max-width: 620px) {
+  .planned-row-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .saved-entry-row {
     flex-wrap: nowrap;
   }
@@ -219,9 +211,6 @@ label.saved-entry-pick {
   }
 }
 @media (max-width: 880px) {
-  .planned-actions {
-    flex: 1 1 100%;
-  }
   .planned-actions button {
     flex: 1;
     min-height: 40px;
