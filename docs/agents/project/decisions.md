@@ -258,12 +258,12 @@ The planned tag of the calorie or protein card switches the whole page
 between logged values and logged values with plans. The switch counts the
 plans of the day in view, on that day, in each panel that shows the day:
 the summary cards, the date strip, the calendar, the trend charts, the
-nutrient consistency, the macros, the entries total, the nutrition details
-and the food sources. A panel that counts plans says "with plans". When the
+nutrient consistency, the macros, the entries total, the nutrition details,
+the food sources and the current-day row of Recorded excess. A panel that counts plans says "with plans". When the
 day in view is today, the 7-day average then includes today, because its
 plans finish the day. The logging streak, the maintenance estimate, the last
-4 weeks and the other insights describe finished days, so they never count a
-plan. `utils/shown-values.ts` in the entries feature adds the plans.
+4 weeks and the rest of the insights describe finished days, so they never
+count a plan. `utils/shown-values.ts` in the entries feature adds the plans.
 
 ## Skipped dates
 

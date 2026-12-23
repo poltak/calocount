@@ -79,11 +79,15 @@ export function shownValuesOf({
     plans.length > 0 && list.some((day) => day.date === date && !day.skipped);
   const shownDays = addPlans(days);
   const daysWithPlans = includesPlans(days);
+  const counted = shownDays.filter((day) => !day.skipped);
   // The logged average leaves out today until the evening, because today is not finished. The plans finish it.
-  // shortcut: with plans on a past day, today stays out in the evening too. Send the averaged dates in the summary if that matters.
-  const averaged = shownDays.filter(
-    (day) => !day.skipped && (day.date !== today || day.date === date),
-  );
+  const averageWithPlans =
+    date === today
+      ? counted.reduce((sum, day) => sum + day.calories, 0) / counted.length
+      : (averageCalories ?? 0) +
+        sumOf(plans, "totalCalories") /
+          // shortcut: in the evening the logged average also counts today, so the share of the plans is up to 1/42 of their calories too large. Send the number of averaged days in the summary if that matters.
+          Math.max(1, counted.filter((day) => day.date !== today).length);
   return {
     /** The totals of the day in view. */
     totals: {
@@ -99,9 +103,7 @@ export function shownValuesOf({
     ]),
     days: shownDays,
     trendDays: addPlans(trendDays),
-    averageCalories: daysWithPlans
-      ? averaged.reduce((sum, day) => sum + day.calories, 0) / averaged.length
-      : averageCalories,
+    averageCalories: daysWithPlans ? averageWithPlans : averageCalories,
     /** What the plans add to the day in view, or `null` when the values do not include plans. */
     dayPlans:
       plans.length === 0

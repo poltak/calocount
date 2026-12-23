@@ -20,7 +20,7 @@ test.describe("the owner shows the page with plans", () => {
       protein: 20,
       carbs: 60,
       fat: 8,
-      nutrients: { Fiber: 7 },
+      nutrients: { Fiber: 7, Sodium: 500 },
     });
     await planned.addToPlan({
       name: "Bean stew",
@@ -28,7 +28,7 @@ test.describe("the owner shows the page with plans", () => {
       protein: 30,
       carbs: 80,
       fat: 12,
-      nutrients: { Fiber: 14 },
+      nutrients: { Fiber: 14, Sodium: 700 },
     });
     await today.showNutritionDetails();
     await today.openCalendar();
@@ -74,8 +74,11 @@ test.describe("the owner shows the page with plans", () => {
     await expect(panels.withPlansTags).toHaveCount(0);
     await expect(insights.foodSource("Bean stew")).toBeHidden();
 
+    await expect(insights.currentDay).toContainText("500 mg recorded so far");
+
     await planned.caloriesToggle.click();
 
+    await expect(insights.currentDay).toContainText("1,200 mg with plans");
     await expectPanels({
       calories: 1000,
       protein: 50,

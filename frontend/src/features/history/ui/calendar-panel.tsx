@@ -111,6 +111,7 @@ export function CalendarPanel({
         >
           ›
         </button>
+        {withPlans && <PlansTag />}
         <span className="history-calendar-legend" aria-hidden="true">
           <span>
             <i className="calendar-key calories" /> kcal
@@ -182,11 +183,6 @@ export function CalendarPanel({
           );
         })}
       </div>
-      {withPlans && (
-        <p className="history-calendar-status">
-          <PlansTag />
-        </p>
-      )}
       {failed ? (
         <p className="history-calendar-status" role="alert">
           {`${label} could not be loaded.`}

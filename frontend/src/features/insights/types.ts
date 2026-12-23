@@ -4,7 +4,7 @@ import type { EntryEvents } from "../entries/types.js";
 import type { SettingsEvents } from "../settings/types.js";
 import type { WeightEvents } from "../weights/types.js";
 
-/** A planned meal in the food sources. It has no time, because nobody ate it yet. */
+/** A planned meal in the insight panels. It has no time, because nobody ate it yet. */
 export type PlannedInsightEntry = Omit<InsightEntry, "consumedAt"> & {
   consumedAt: null;
 };
@@ -18,7 +18,7 @@ export interface InsightsSlotProps {
   entryEvents: readonly EntryEvents[];
   settingsEvents: readonly SettingsEvents[];
   weightEvents: readonly WeightEvents[];
-  /** The plans that the food sources count. The other panels compare finished days, and a plan is not part of them. */
+  /** The plans that the food sources and the current day of Nutrition attention count. The other values compare finished days, and a plan is not part of them. */
   plannedEntries: readonly PlannedInsightEntry[];
   /** A visitor reads the public mirror of the insights. */
   audience: Audience;

@@ -1,4 +1,5 @@
 import { getNutritionAttention } from "@app/common/features/entries/utils/insights/nutrition-attention";
+import { buildInsightDays } from "@app/common/features/entries/utils/insights/insight-days";
 import type { NutritionAttentionWindow } from "@app/common/features/entries/utils/insights/nutrition-attention-types";
 import { useMemo } from "react";
 import { formatDateRange } from "../utils/insight-format.js";
@@ -12,7 +13,7 @@ const WINDOWS: readonly NutritionAttentionWindow[] = [14, 28];
 
 /** Persistent shortfalls, repeated high days and the coverage behind them, for a 14 or 28 day window. */
 export function NutritionAttentionPanel() {
-  const { logic, state } = useInsights();
+  const { logic, state, plannedEntries } = useInsights();
   const {
     days,
     entries,
@@ -22,18 +23,40 @@ export function NutritionAttentionPanel() {
     attentionRange: range,
   } = state;
   const currentDate = today ?? "";
-  const model = useMemo(
-    () =>
-      getNutritionAttention({
-        days,
-        entries,
-        currentDate,
-        goals: nutrientGoals,
-        windowDays: range,
-        referenceSettings,
-      }),
-    [days, entries, currentDate, nutrientGoals, range, referenceSettings],
-  );
+  const withPlans = plannedEntries.some(({ date }) => date === currentDate);
+  const model = useMemo(() => {
+    // Only the current day counts plans. The windows hold finished days.
+    const planned = plannedEntries
+      .filter(({ date }) => date === currentDate)
+      .map((plan) => ({ ...plan, consumedAt: 0 }));
+    const shownEntries = [...entries, ...planned];
+    return getNutritionAttention({
+      days:
+        planned.length === 0
+          ? days
+          : [
+              ...days.filter(({ date }) => date !== currentDate),
+              ...buildInsightDays({
+                fromDate: currentDate,
+                toDate: currentDate,
+                entries: shownEntries,
+              }),
+            ],
+      entries: shownEntries,
+      currentDate,
+      goals: nutrientGoals,
+      windowDays: range,
+      referenceSettings,
+    });
+  }, [
+    days,
+    entries,
+    plannedEntries,
+    currentDate,
+    nutrientGoals,
+    range,
+    referenceSettings,
+  ]);
   const coverage = useMemo(
     () => coverageRowsFor({ model, entries }),
     [model, entries],
@@ -84,7 +107,7 @@ export function NutritionAttentionPanel() {
 
       <div className="nutrition-attention__grid">
         <ShortfallBlock model={model} coverage={coverage} />
-        <ExcessBlock model={model} />
+        <ExcessBlock model={model} withPlans={withPlans} />
       </div>
 
       <CoverageBlock model={model} coverage={coverage} />

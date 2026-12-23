@@ -135,4 +135,31 @@ describe("PlannedEntriesLogic shown values", () => {
       trendWithPlans: false,
     });
   });
+
+  it("adds the plans of a past day to the average", async () => {
+    const app = await setupTest();
+    const yesterday = dateAgo(app, 1);
+    const id = await seedEntryAgo(app, 1, { calories: 700 });
+    await app.logic.load({ date: todayKey(app) });
+    await app.logic.planNew({
+      entry: { items: [{ name: "Stew", calories: 600 }] },
+    });
+    // The backend takes no plan for a past day, so the date changes in the database.
+    await app.backend.db
+      .updateTable("plannedEntries")
+      .set({ logicalDate: yesterday })
+      .execute();
+    const logged = {
+      ...(await readLogged(app, await seedEntry(app))),
+      entries: [await readEntryView(app, id, yesterday)],
+    };
+    await app.logic.load({ date: yesterday });
+    app.logic.toggleProjected();
+
+    const shown = app.logic.shownValues(logged);
+
+    expect(shown.totals.calories).toBe(1300);
+    expect(logged.averageCalories).toBeCloseTo(700 / 6);
+    expect(shown.averageCalories).toBeCloseTo(1300 / 6);
+  });
 });

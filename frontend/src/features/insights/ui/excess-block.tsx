@@ -38,7 +38,14 @@ interface ExcessComparison {
 }
 
 /** The days above a maximum reference or a supported upper limit, and the foods behind them. */
-export function ExcessBlock({ model }: { model: AttentionModel }) {
+export function ExcessBlock({
+  model,
+  withPlans,
+}: {
+  model: AttentionModel;
+  /** True when the current day of the model includes plans. */
+  withPlans: boolean;
+}) {
   const { logic, state } = useInsights();
   const { entries, excessOption, excessDate } = state;
   const options = NUTRIENT_KEYS.flatMap((key): ExcessComparison[] => {
@@ -100,6 +107,7 @@ export function ExcessBlock({ model }: { model: AttentionModel }) {
       upperLimit.reason === "missing-applicability-data" ||
       upperLimit.reason === "no-established-upper-limit",
   );
+  const soFar = withPlans ? "with plans" : "recorded so far";
   const unit = excess?.reference?.unit;
   const threshold = excess?.reference?.value ?? 0;
 
@@ -191,10 +199,10 @@ export function ExcessBlock({ model }: { model: AttentionModel }) {
                 : excess.current.status === "unknown"
                   ? `No ${amountLabel.toLowerCase()} value recorded yet`
                   : excess.current.aboveReference === true
-                    ? `${formatAmount(excess.current.amount, excessKey, unit)} already above ${referenceDescriptor(excess.reference)}`
+                    ? `${formatAmount(excess.current.amount, excessKey, unit)} ${withPlans ? "with plans is" : "already"} above ${referenceDescriptor(excess.reference)}`
                     : excess.current.status === "complete"
-                      ? `${formatAmount(excess.current.amount, excessKey, unit)} recorded so far`
-                      : `${formatAmount(excess.current.amount, excessKey, unit)} recorded so far · incomplete data`}
+                      ? `${formatAmount(excess.current.amount, excessKey, unit)} ${soFar}`
+                      : `${formatAmount(excess.current.amount, excessKey, unit)} ${soFar} · incomplete data`}
             </strong>
           </div>
           {days.length === 0 ? (

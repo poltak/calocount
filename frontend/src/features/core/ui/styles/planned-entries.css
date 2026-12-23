@@ -286,3 +286,17 @@ h2 + .plans-tag {
   vertical-align: middle;
   white-space: nowrap;
 }
+@media (max-width: 620px) {
+  /* Not taller than the title, so the page does not move at each switch. */
+  .plans-tag {
+    padding: 0 5px;
+    font-size: 8px;
+  }
+  /* The heading of the calendar has no space for the tag and the legend. */
+  .history-calendar-heading .plans-tag {
+    margin-left: auto;
+  }
+  .history-calendar-heading .plans-tag + .history-calendar-legend {
+    display: none;
+  }
+}
