@@ -9,6 +9,7 @@ import {
   showTrendDateLabel,
   trendDateLabel,
 } from "../../core/utils/dashboard-format.js";
+import { PlansTag } from "../../core/ui/plans-tag.js";
 import { TrendRangeSelect } from "../../core/ui/trend-range-select.js";
 import { useDashboard } from "./dashboard-context.js";
 
@@ -18,17 +19,16 @@ function formatChartTick(value: number): string {
 
 /** The calories of each day in the trend range against the goal. */
 export function CalorieTrendPanel() {
-  const { dashboard } = useDashboard();
+  const { dashboard, shown } = useDashboard();
   const {
     selectedDate,
     targets,
     trendRange,
-    averageCalories,
     calorieTargets,
     trendCalorieTargets,
     cheatDayCount,
   } = dashboard.state;
-  const days = dashboard.logic.visibleTrendDays;
+  const { averageCalories, trendDays: days } = shown;
   const goal = targets.calories;
   const dayTargets = new Map(trendCalorieTargets.map((day) => [day.date, day]));
   const targetOf = (date: string) => dayTargets.get(date)?.targetKcal ?? goal;
@@ -49,6 +49,7 @@ export function CalorieTrendPanel() {
       titleId="trend-title"
       eyebrow="A quick view"
       title="Calorie trend"
+      tag={shown.trendWithPlans && <PlansTag />}
       action={
         <TrendRangeSelect
           value={trendRange}

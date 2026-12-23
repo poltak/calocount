@@ -40,6 +40,13 @@ export class InsightsPageObject {
     });
   }
 
+  /** The row of today in "Recorded excess", which is not finished yet. */
+  get currentDay() {
+    return this.panel("Nutrition attention")
+      .getByRole("status")
+      .filter({ hasText: "Current day" });
+  }
+
   // Inspect entry
 
   /** Open the "Fiber" row of "Data coverage", which lists the entries with a missing value. */

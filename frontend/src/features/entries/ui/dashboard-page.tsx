@@ -6,6 +6,7 @@ import type { InsightsSlotProps } from "../../insights/types.js";
 import type { SettingsEvents } from "../../settings/types.js";
 import type { WeightEvents } from "../../weights/types.js";
 import type { CalendarSlotProps, WeightSlotProps } from "../types.js";
+import { plannedInsightEntryOf } from "../utils/shown-values.js";
 import { CalorieTrendPanel } from "./calorie-trend-panel.js";
 import { DashboardProvider, useDashboard } from "./dashboard-context.js";
 import { DashboardMessages } from "./dashboard-messages.js";
@@ -133,7 +134,7 @@ type DashboardPageProps = DashboardSlots &
 
 function DashboardView(props: DashboardPageProps) {
   const { renderWeightTrend, renderCalendar, renderInsights } = props;
-  const { dashboard, form, actions, planned, cheat, saving, dayBusy } =
+  const { dashboard, form, actions, planned, shown, cheat, saving, dayBusy } =
     useDashboard();
   const { logic, state } = dashboard;
   const { hash } = useLocation();
@@ -174,6 +175,7 @@ function DashboardView(props: DashboardPageProps) {
     },
     [logic, formLogic],
   );
+  const { countedPlans } = planned.logic;
   const insightsSlot = useMemo<InsightsSlotProps>(
     () => ({
       entryEvents: [
@@ -184,6 +186,7 @@ function DashboardView(props: DashboardPageProps) {
       ],
       settingsEvents: settingsEvents ? [withoutWaiting(settingsEvents)] : [],
       weightEvents: weightEvents ? [withoutWaiting(weightEvents)] : [],
+      plannedEntries: countedPlans.map(plannedInsightEntryOf),
       audience: props.audience,
       ...(props.audience === "owner" ? { onInspectEntry } : {}),
     }),
@@ -194,6 +197,7 @@ function DashboardView(props: DashboardPageProps) {
       cheat.logic,
       settingsEvents,
       weightEvents,
+      countedPlans,
       props.audience,
       onInspectEntry,
     ],
@@ -232,6 +236,8 @@ function DashboardView(props: DashboardPageProps) {
                 ? state.today.slice(0, 7)
                 : state.calendarMonth,
               selectedDate: logDate,
+              // The calendar ends today, so it has no place for the plans of tomorrow.
+              dayPlans: planningDay ? null : shown.dayPlans,
               reloadKey: state.reloadKey,
               disabled: saving,
               onSelectDate: (date) => void logic.selectCalendarDate({ date }),

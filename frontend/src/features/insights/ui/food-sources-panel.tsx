@@ -1,5 +1,6 @@
 import { NUTRIENT_KEYS } from "@app/common/features/entries/utils/nutrients";
 import { useEffect, useId, useMemo, useRef } from "react";
+import { PlansTag } from "../../core/ui/plans-tag.js";
 import { formatKcal } from "../../core/utils/dashboard-format.js";
 import {
   groupedNutrientKeys,
@@ -72,7 +73,7 @@ function MetricOptions() {
 
 /** The foods that supply most of one measure over the last 7 or 30 days, with the entries behind each. */
 export function FoodSourcesPanel() {
-  const { logic, state } = useInsights();
+  const { logic, state, plannedEntries } = useInsights();
   const {
     entries,
     today,
@@ -95,12 +96,15 @@ export function FoodSourcesPanel() {
   const result = useMemo(
     () =>
       calculateFoodSources({
-        entries,
+        entries: [...entries, ...plannedEntries],
         currentDate: today ?? "",
         range,
         metric,
       }),
-    [entries, today, range, metric],
+    [entries, plannedEntries, today, range, metric],
+  );
+  const withPlans = plannedEntries.some(
+    ({ date }) => date >= result.startDate && date <= result.endDate,
   );
   const label = metricLabel(metric);
   const max = result.sources[0]?.amount ?? 1;
@@ -115,6 +119,7 @@ export function FoodSourcesPanel() {
         <div>
           <p className="eyebrow">What drives your totals</p>
           <h2 id="food-sources-title">Food sources</h2>
+          {withPlans && <PlansTag />}
         </div>
         <div className="food-sources__controls">
           <div className="food-sources__range" aria-label="Food sources range">
@@ -193,7 +198,7 @@ export function FoodSourcesPanel() {
                     {source.entries.map((entry, index) => (
                       <li key={`${entry.entryId}-${index}`}>
                         <span>
-                          {`${formatShortDate(entry.date)} · ${formatClock(entry.consumedAt)}`}
+                          {`${formatShortDate(entry.date)} · ${entry.consumedAt === null ? "Planned" : formatClock(entry.consumedAt)}`}
                         </span>
                         <span>
                           {entry.quantity === null

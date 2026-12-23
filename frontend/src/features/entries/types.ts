@@ -47,6 +47,8 @@ export interface CalendarSlotProps {
   /** The month to show first. It stays the same while the calendar is open. */
   initialMonth: string;
   selectedDate: string;
+  /** What the plans add to `selectedDate`, or `null` when the page shows only logged values. */
+  dayPlans: { calories: number; proteinG: number } | null;
   /** Changes when entries can be different, so the calendar reads its month again. */
   reloadKey: number;
   /** True while a change runs. */

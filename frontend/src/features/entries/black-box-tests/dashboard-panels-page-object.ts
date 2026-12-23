@@ -9,7 +9,22 @@ export class DashboardPanelsPageObject {
   readonly lastFourWeeksPanel: Locator;
   readonly consistencyPanel: Locator;
 
+  readonly macrosPanel: Locator;
+  /** The daily amounts at the top of the open nutrition details. */
+  readonly nutritionOverview: Locator;
+  /** The notes of the panels that count the plans. */
+  readonly withPlansTags: Locator;
+
   constructor(private readonly page: Page) {
+    this.macrosPanel = page.getByRole("region", {
+      name: "Macros",
+      exact: true,
+    });
+    this.nutritionOverview = page.getByRole("region", {
+      name: "Nutrition overview",
+      exact: true,
+    });
+    this.withPlansTags = page.getByText("with plans", { exact: true });
     this.loggingStreak = page.getByText(/-day logging streak$/);
     this.weightCard = page.getByRole("article", {
       name: "Weight",

@@ -11,6 +11,7 @@ import { CollapsibleSectionHeading } from "./collapsible-section-heading.js";
 export function CollapsibleSection({
   title,
   description,
+  tag,
   expanded,
   controls,
   onToggle,
@@ -22,6 +23,8 @@ export function CollapsibleSection({
   title: string;
   /** Shown while the section is closed. */
   description?: string | undefined;
+  /** A short note beside the title, open or closed, such as `PlansTag`. */
+  tag?: ReactNode;
   expanded: boolean;
   /** The `id` of the content that the heading button controls. */
   controls: string;
@@ -41,6 +44,7 @@ export function CollapsibleSection({
       <CollapsibleSectionHeading
         title={title}
         description={description}
+        tag={tag}
         expanded={expanded}
         controls={controls}
         onToggle={onToggle}

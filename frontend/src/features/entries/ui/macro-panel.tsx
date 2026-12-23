@@ -1,6 +1,6 @@
+import { PlansTag } from "../../core/ui/plans-tag.js";
 import { calculateMacroPercentages } from "../utils/dashboard-calculations.js";
 import { formatKcal, formatNumber } from "../../core/utils/dashboard-format.js";
-import { dayTotals } from "../utils/entry-view.js";
 import { useDashboard } from "./dashboard-context.js";
 
 function LegendRow({
@@ -26,8 +26,8 @@ function LegendRow({
 
 /** The split of the day's calories between carbs, protein and fat. */
 export function MacroPanel() {
-  const { dashboard } = useDashboard();
-  const totals = dayTotals(dashboard.state.entries);
+  const { dashboard, shown } = useDashboard();
+  const { totals } = shown;
   const percentages = calculateMacroPercentages({
     carbsG: totals.carbs,
     proteinG: totals.protein,
@@ -47,6 +47,7 @@ export function MacroPanel() {
         <div>
           <p className="eyebrow">Daily split</p>
           <h2 id="macros">Macros</h2>
+          {shown.dayPlans && <PlansTag />}
         </div>
         <span className="panel-meta">per day</span>
       </div>

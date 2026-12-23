@@ -12,6 +12,7 @@ export function ChartPanel({
   titleId,
   eyebrow,
   title,
+  tag,
   action,
   form,
   summary,
@@ -23,6 +24,8 @@ export function ChartPanel({
   titleId: string;
   eyebrow: string;
   title: string;
+  /** A short note beside the title, such as `PlansTag`. */
+  tag?: ReactNode;
   /** The controls at the end of the heading, such as the range select. */
   action: ReactNode;
   /** A form that opens below the heading. */
@@ -41,6 +44,7 @@ export function ChartPanel({
         <div>
           <p className="eyebrow">{eyebrow}</p>
           <h2 id={titleId}>{title}</h2>
+          {tag}
         </div>
         {action}
       </div>
