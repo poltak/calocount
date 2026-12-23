@@ -27,6 +27,8 @@ interface DashboardContextValue {
     logic: PlannedEntriesLogic;
     state: PlannedEntriesLogic["state"];
   };
+  /** The values for the panels. They include the plans of the day in view when the owner switched that on. */
+  shown: ReturnType<PlannedEntriesLogic["shownValues"]>;
   /** The cheat day of the day in view. Only the owner's page changes it. */
   cheat: { logic: CheatDayLogic; state: CheatDayLogic["state"] };
   /**
@@ -183,6 +185,10 @@ export function DashboardProvider({
     actions,
     photos,
     planned,
+    shown: planned.logic.shownValues({
+      ...dashboard.state,
+      trendDays: dashboard.logic.visibleTrendDays,
+    }),
     cheat,
     busy,
     saving: (changing && !dashboard.state.changeSaved) || planned.logic.saving,

@@ -7,6 +7,7 @@ import { InsightsLogic } from "./insights-logic.js";
 interface InsightsContextValue {
   logic: InsightsLogic;
   state: InsightsLogic["state"];
+  plannedEntries: InsightsSlotProps["plannedEntries"];
   /** Set for the owner only. */
   onInspectEntry: InsightsSlotProps["onInspectEntry"];
 }
@@ -18,6 +19,7 @@ export function InsightsProvider({
   entryEvents,
   settingsEvents,
   weightEvents,
+  plannedEntries,
   audience,
   onInspectEntry,
   children,
@@ -40,8 +42,8 @@ export function InsightsProvider({
   );
   const { logic, state } = useLogic({ LogicClass: InsightsLogic, deps });
   const value = useMemo(
-    () => ({ logic, state, onInspectEntry }),
-    [logic, state, onInspectEntry],
+    () => ({ logic, state, plannedEntries, onInspectEntry }),
+    [logic, state, plannedEntries, onInspectEntry],
   );
   return (
     <InsightsContext.Provider value={value}>

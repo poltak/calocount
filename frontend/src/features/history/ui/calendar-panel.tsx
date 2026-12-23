@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useLogic } from "../../core/logic/use-logic.js";
 import type { Audience } from "../../core/logic/types.js";
 import { useFrontendApp } from "../../core/ui/frontend-app-context.js";
+import { PlansTag } from "../../core/ui/plans-tag.js";
 import { cx } from "../../core/utils/class-names.js";
 import {
   formatKcal,
@@ -17,6 +18,8 @@ interface CalendarPanelProps {
   /** The month to show first. It stays the same while the calendar is open. */
   initialMonth: string;
   selectedDate: string;
+  /** What the plans add to `selectedDate`, or `null` when the page shows only logged values. */
+  dayPlans: { calories: number; proteinG: number } | null;
   /** Changes when entries can be different, so the month is read again. */
   reloadKey: number;
   disabled: boolean;
@@ -36,6 +39,7 @@ export function CalendarPanel({
   today,
   initialMonth,
   selectedDate,
+  dayPlans,
   reloadKey,
   disabled,
   onSelectDate,
@@ -65,6 +69,20 @@ export function CalendarPanel({
   const totalsByDate = new Map(
     (loaded?.days ?? []).map((day) => [day.date, day]),
   );
+  const withPlans =
+    loaded !== undefined &&
+    dayPlans !== null &&
+    selectedDate.startsWith(month) &&
+    !loaded.skippedDates?.includes(selectedDate);
+  if (withPlans) {
+    const logged = totalsByDate.get(selectedDate);
+    totalsByDate.set(selectedDate, {
+      date: selectedDate,
+      calories: (logged?.calories ?? 0) + dayPlans.calories,
+      proteinG: (logged?.proteinG ?? 0) + dayPlans.proteinG,
+      mealCount: logged?.mealCount ?? 0,
+    });
+  }
   const { firstMonth, lastMonth } = logic.monthBounds({ today, selectedDate });
   const label = monthLabel(month);
   return (
@@ -141,7 +159,7 @@ export function CalendarPanel({
                 skipped
                   ? dayLabel + ", tracking skipped"
                   : totals
-                    ? `${dayLabel}: ${formatKcal(Math.round(totals.calories))} kilocalories, ${numberFormatter.format(totals.proteinG)} grams of protein`
+                    ? `${dayLabel}: ${formatKcal(Math.round(totals.calories))} kilocalories, ${numberFormatter.format(totals.proteinG)} grams of protein${withPlans && cell.date === selectedDate ? " with plans" : ""}`
                     : `${dayLabel}: no entries`
               }
               onClick={() => onSelectDate(cell.date)}
@@ -164,6 +182,11 @@ export function CalendarPanel({
           );
         })}
       </div>
+      {withPlans && (
+        <p className="history-calendar-status">
+          <PlansTag />
+        </p>
+      )}
       {failed ? (
         <p className="history-calendar-status" role="alert">
           {`${label} could not be loaded.`}

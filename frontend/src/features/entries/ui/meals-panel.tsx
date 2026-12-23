@@ -3,18 +3,18 @@ import {
   formatNumber,
   weekdayOf,
 } from "../../core/utils/dashboard-format.js";
-import { dayTotals } from "../utils/entry-view.js";
 import { AddEntryForm } from "./add-entry-form.js";
 import { useDashboard } from "./dashboard-context.js";
 import { EntryRow } from "./entry-row.js";
 
 /** The entries of the day in view, the form for a new one, and the total of the day. */
 export function MealsPanel() {
-  const { dashboard, form, actions, planned, busy, audience } = useDashboard();
+  const { dashboard, form, actions, planned, shown, busy, audience } =
+    useDashboard();
   const readOnly = audience === "public";
   const { entries, selectedDate, loadDayState, today } = dashboard.state;
   const planningDay = today !== null && planned.logic.isFutureDay({ today });
-  const totals = dayTotals(entries);
+  const { totals } = shown;
   const weekday = weekdayOf(selectedDate ?? "");
   const creating = form.state.addEntryState === "running";
   const pendingRows = [
@@ -102,7 +102,7 @@ export function MealsPanel() {
         </div>
       )}
       <div className="meal-total">
-        <span>{`Total for ${weekday}`}</span>
+        <span>{`Total for ${weekday}${shown.dayPlans ? " with plans" : ""}`}</span>
         <strong>
           {`${formatKcal(totals.calories)} `}
           <small>kcal</small> <i />

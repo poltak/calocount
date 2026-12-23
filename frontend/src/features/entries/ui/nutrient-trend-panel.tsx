@@ -15,6 +15,7 @@ import {
   nutrientLabel,
   nutrientUnit,
 } from "../../core/utils/nutrient-format.js";
+import { PlansTag } from "../../core/ui/plans-tag.js";
 import { TrendRangeSelect } from "../../core/ui/trend-range-select.js";
 import { useDashboard } from "./dashboard-context.js";
 
@@ -24,9 +25,9 @@ function oneDecimal(value: number): string {
 
 /** One nutrient over the trend range. A day without a value is a gap, not a zero. */
 export function NutrientTrendPanel() {
-  const { dashboard } = useDashboard();
+  const { dashboard, shown } = useDashboard();
   const { selectedDate, trendNutrient, targets, trendRange } = dashboard.state;
-  const days = dashboard.logic.visibleTrendDays;
+  const days = shown.trendDays;
   const goal = targets.nutrients[trendNutrient];
   const goalValue = goal.value;
   const goalWord = goalKindWord(nutrientGoalKind(trendNutrient, goal));
@@ -54,6 +55,7 @@ export function NutrientTrendPanel() {
         <div>
           <p className="eyebrow">One nutrient at a time</p>
           <h2 id="nutrient-trend-title">Nutrient trend</h2>
+          {shown.trendWithPlans && <PlansTag />}
         </div>
         <TrendRangeSelect
           value={trendRange}

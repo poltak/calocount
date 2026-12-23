@@ -1,3 +1,4 @@
+import { PlansTag } from "../../core/ui/plans-tag.js";
 import { TrendRangeSelect } from "../../core/ui/trend-range-select.js";
 import { BarChart } from "../../core/ui/bar-chart.js";
 import { ChartPanel } from "../../core/ui/chart-panel.js";
@@ -14,12 +15,12 @@ function format(value: number): string {
 
 /** The protein of each day in the trend range against the target of that day. */
 export function ProteinTargetPanel() {
-  const { dashboard } = useDashboard();
+  const { dashboard, shown } = useDashboard();
   const { selectedDate, trendRange, proteinTargets } = dashboard.state;
   const targets = new Map(
     proteinTargets.map((entry) => [entry.date, entry.targetG]),
   );
-  const values = dashboard.logic.visibleTrendDays.map((day) => ({
+  const values = shown.trendDays.map((day) => ({
     ...day,
     target: targets.get(day.date) ?? null,
   }));
@@ -43,6 +44,7 @@ export function ProteinTargetPanel() {
       titleId="protein-target-title"
       eyebrow="Daily amount"
       title="Protein vs target"
+      tag={shown.trendWithPlans && <PlansTag />}
       action={
         <TrendRangeSelect
           value={trendRange}

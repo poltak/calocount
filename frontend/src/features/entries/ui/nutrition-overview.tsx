@@ -1,14 +1,13 @@
 import {
-  aggregateNutrients,
   NUTRIENT_KEYS,
   type NutrientKey,
 } from "@app/common/features/entries/utils/nutrients";
 import { CollapsibleSection } from "../../core/ui/collapsible-section.js";
+import { PlansTag } from "../../core/ui/plans-tag.js";
 import {
   formatNumber,
   fullDateLabel,
 } from "../../core/utils/dashboard-format.js";
-import { dayTotals } from "../utils/entry-view.js";
 import { useDashboard } from "./dashboard-context.js";
 import { NutrientStat } from "./nutrient-stat.js";
 import { NutrientTrendPanel } from "./nutrient-trend-panel.js";
@@ -85,12 +84,9 @@ function MacroDetail({ label, grams }: { label: string; grams: number }) {
 
 /** The nutrients of the day in view. The section starts closed, and the choice is remembered. */
 export function NutritionOverview() {
-  const { dashboard } = useDashboard();
+  const { dashboard, shown } = useDashboard();
   const { logic, state } = dashboard;
-  const totals = dayTotals(state.entries);
-  const nutrients = aggregateNutrients(
-    state.entries.flatMap((entry) => entry.items.map((item) => item.nutrients)),
-  );
+  const { totals, nutrients } = shown;
   const open = state.nutritionOpen;
   const dayLabel =
     state.selectedDate === null || state.selectedDate === state.today
@@ -102,6 +98,7 @@ export function NutritionOverview() {
       id="nutrition"
       title="Nutrition details"
       description={`Fiber, fats, vitamins and minerals of ${dayLabel} — ${NUTRIENT_KEYS.length} nutrients`}
+      tag={shown.dayPlans && <PlansTag />}
       expanded={open}
       controls="nutrition-details-content"
       onToggle={() => logic.toggleNutritionSection()}

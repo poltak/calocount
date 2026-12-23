@@ -23,7 +23,7 @@ const STATUS_WORDS: Record<CalorieDayStatus, string> = {
 
 /** The heading with the day in view, the streak, the arrows, and the seven recent days. */
 export function DateStrip() {
-  const { dashboard, saving, audience } = useDashboard();
+  const { dashboard, shown, saving, audience } = useDashboard();
   const { logic, state } = dashboard;
   const selected = state.selectedDate ?? "";
   const last =
@@ -66,7 +66,8 @@ export function DateStrip() {
           ‹
         </button>
         <div className="date-pills">
-          {state.days.map((day) => {
+          {shown.days.map((day) => {
+            const withPlans = shown.daysWithPlans && day.date === selected;
             const logged = day.mealCount > 0;
             const calories = formatKcal(Math.round(day.calories));
             const dayTarget = calorieTargetOfDay({
@@ -91,7 +92,7 @@ export function DateStrip() {
                 )}
                 type="button"
                 disabled={saving}
-                aria-label={`${weekdayOf(day.date)}, ${fullDateLabel(day.date)}${day.skipped ? ", tracking skipped" : dayTarget.cheatDay ? ", cheat day" : ""}${logged ? `, ${calories} calories${STATUS_WORDS[status]}` : ""}`}
+                aria-label={`${weekdayOf(day.date)}, ${fullDateLabel(day.date)}${day.skipped ? ", tracking skipped" : dayTarget.cheatDay ? ", cheat day" : ""}${logged ? `, ${calories} calories${withPlans ? " with plans" : ""}${STATUS_WORDS[status]}` : ""}`}
                 aria-pressed={selected === day.date}
                 onClick={() => void logic.selectDate({ date: day.date })}
               >

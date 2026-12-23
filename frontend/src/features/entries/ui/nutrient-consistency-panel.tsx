@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { PlansTag } from "../../core/ui/plans-tag.js";
 import { cx } from "../../core/utils/class-names.js";
 import { trendDateLabel } from "../../core/utils/dashboard-format.js";
 import {
@@ -17,9 +18,9 @@ function oneDecimal(value: number): string {
 
 /** The last seven days against the goal of six nutrients. */
 export function NutrientConsistencyPanel() {
-  const { dashboard } = useDashboard();
+  const { dashboard, shown } = useDashboard();
   const { selectedDate, targets } = dashboard.state;
-  const days = dashboard.state.days.filter((day) => !day.skipped);
+  const days = shown.days.filter((day) => !day.skipped);
   return (
     <section
       className="panel chart-panel consistency-panel"
@@ -29,6 +30,7 @@ export function NutrientConsistencyPanel() {
         <div>
           <p className="eyebrow">Seven-day pattern</p>
           <h2 id="consistency-title">Nutrient consistency</h2>
+          {shown.daysWithPlans && <PlansTag />}
         </div>
         <span className="panel-meta">target progress</span>
       </div>

@@ -1,5 +1,6 @@
 import { BarChart } from "../../core/ui/bar-chart.js";
 import { ChartPanel } from "../../core/ui/chart-panel.js";
+import { PlansTag } from "../../core/ui/plans-tag.js";
 import { TrendRangeSelect } from "../../core/ui/trend-range-select.js";
 import {
   showTrendDateLabel,
@@ -19,9 +20,9 @@ const MACRO_TICKS = [
 
 /** The calorie-weighted split of carbs, protein and fat on each day of the trend range. */
 export function MacroTrendPanel() {
-  const { dashboard } = useDashboard();
+  const { dashboard, shown } = useDashboard();
   const { selectedDate, trendRange } = dashboard.state;
-  const days = dashboard.logic.visibleTrendDays;
+  const days = shown.trendDays;
   const values = calculateMacroTrend(days);
   const average = calculateMacroAverage(days);
   const hasData = values.some((day) => day.hasData);
@@ -31,6 +32,7 @@ export function MacroTrendPanel() {
       titleId="macro-trend-title"
       eyebrow="A quick view"
       title="Macros trend"
+      tag={shown.trendWithPlans && <PlansTag />}
       action={
         <TrendRangeSelect
           value={trendRange}

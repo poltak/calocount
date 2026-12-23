@@ -12,7 +12,6 @@ import {
   ApiRequestError,
   encodeApiParam,
   requireApiSuccess,
-  type ApiResponseBody,
   type BackendApi,
 } from "../../api/client/api-client.js";
 import { failureMessage } from "../../core/logic/failure-message.js";
@@ -20,7 +19,9 @@ import { LatestRequest } from "../../core/logic/latest-request.js";
 import type { FrontendLogicProps } from "../../core/logic/types.js";
 import { clockTime } from "../../core/utils/dashboard-format.js";
 import type { EntryEvent } from "../types.js";
+import type { PlannedEntry } from "../utils/api-types.js";
 import { newEntryBody, type NewEntryValues } from "../utils/entry-form.js";
+import { shownValuesOf } from "../utils/shown-values.js";
 
 type PlannedEntriesProps = FrontendLogicProps<
   never,
@@ -28,7 +29,6 @@ type PlannedEntriesProps = FrontendLogicProps<
   "planned-entries"
 >;
 type PlansApi = BackendApi["planned-entries"];
-type Plan = ApiResponseBody<PlansApi["$get"], 200>["plans"][number];
 type CreatePlanBody = Parameters<PlansApi["$post"]>[0]["json"];
 type PlanSource =
   | Pick<Extract<CreatePlanBody, { savedEntryIds: unknown }>, "savedEntryIds">
@@ -37,7 +37,7 @@ type PlanSource =
 
 interface PlannedEntriesState {
   date: string;
-  plans: Plan[];
+  plans: PlannedEntry[];
   loadState: TaskState;
   loadError: string | null;
   /** True when `plans` belongs to `date`. A later read of the same day keeps it true. */
@@ -58,11 +58,14 @@ interface PlannedEntriesState {
     | null;
   /** True from when the backend keeps the running change until the next change starts. */
   changeSaved: boolean;
-  /** Makes the calorie and protein cards show the totals with the plans. It stays when the day changes and is not saved. */
+  /** Makes each panel of the page count the plans on the day in view. It stays when the day changes and is not saved. */
   showProjected: boolean;
   /** Says where a plan went when it is not on the day in view. */
   notice: string | null;
 }
+
+/** One list for all calls, so that a memo that depends on it stays valid. */
+const NO_PLANS: PlannedEntry[] = [];
 
 export class PlannedEntriesLogic extends Logic<
   PlannedEntriesProps,
@@ -126,6 +129,22 @@ export class PlannedEntriesLogic extends Logic<
     return date === today || date === shiftDateKey(today, 1)
       ? null
       : "Plans are for today and tomorrow only.";
+  }
+
+  /** The plans that the panels count: all of the day in view, or none. */
+  get countedPlans(): PlannedEntry[] {
+    return this.state.showProjected ? this.state.plans : NO_PLANS;
+  }
+
+  /** The values for the panels, with the counted plans on the day in view. */
+  shownValues(
+    logged: Omit<Parameters<typeof shownValuesOf>[0], "plans" | "date">,
+  ) {
+    return shownValuesOf({
+      ...logged,
+      plans: this.countedPlans,
+      date: this.state.date,
+    });
   }
 
   toggleProjected(): void {

@@ -8,13 +8,15 @@ import {
   nullableNutrientValue,
   type NutrientKey,
 } from "@app/common/features/entries/utils/nutrients";
+import type { PlannedInsightEntry } from "../types.js";
 
 export type FoodSourceMetric = "calories" | "proteinG" | NutrientKey;
 
 interface FoodSourceEntry {
   entryId: string;
   date: string;
-  consumedAt: number;
+  /** `null` for a planned meal. */
+  consumedAt: number | null;
   quantity: number | null;
   unit: string | null;
   /** `null` when the item has no value for the metric. */
@@ -62,7 +64,7 @@ export function calculateFoodSources({
   range,
   metric,
 }: {
-  entries: readonly InsightEntry[];
+  entries: readonly (InsightEntry | PlannedInsightEntry)[];
   currentDate: string;
   range: 7 | 30;
   metric: FoodSourceMetric;
@@ -120,7 +122,8 @@ export function calculateFoodSources({
       entries: group.entries.toSorted(
         (left, right) =>
           right.date.localeCompare(left.date) ||
-          right.consumedAt - left.consumedAt,
+          (right.consumedAt ?? Number.MAX_SAFE_INTEGER) -
+            (left.consumedAt ?? Number.MAX_SAFE_INTEGER),
       ),
     }));
   return {

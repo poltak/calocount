@@ -151,6 +151,20 @@ test("dashboard with plans", async ({ page }) => {
     },
     {
       ...OWNER,
+      state: "consume-open",
+      steps: [
+        { role: "button", name: "Consume Greek yogurt", action: "click" },
+        { role: "button", name: "Log", action: "waitFor" },
+      ],
+    },
+  ]);
+  // The page remembers the open details, so they open once for all the captures.
+  const dashboard = new TodayPageObject(page);
+  await dashboard.goto();
+  await dashboard.showNutritionDetails();
+  await captureScreens(page, [
+    {
+      ...OWNER,
       state: "plans-with-plans-totals",
       steps: [
         {
@@ -158,14 +172,8 @@ test("dashboard with plans", async ({ page }) => {
           name: "+830 planned Calories: include planned meals in the totals",
           action: "click",
         },
-      ],
-    },
-    {
-      ...OWNER,
-      state: "consume-open",
-      steps: [
-        { role: "button", name: "Consume Greek yogurt", action: "click" },
-        { role: "button", name: "Log", action: "waitFor" },
+        { role: "button", name: "Open calendar", action: "click" },
+        { role: "heading", name: "Nutrition overview", action: "waitFor" },
       ],
     },
   ]);
